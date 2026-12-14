@@ -83,7 +83,7 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
       let query = admin.from("schedule_occurrences")
         .select("id,schedule:schedules(subject)")
         .eq("user_id", userId).eq("child_id", childId).eq("status", "completed")
-        .gte("scheduled_date", event.starts_on).lte("scheduled_date", event.ends_on);
+        .gte("scheduled_date", createdDate);
       const { data } = await query;
       progress = (data ?? []).filter((row: any) => {
         const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
@@ -92,14 +92,14 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
     } else if (event.condition_type === "learning_notes") {
       let query = admin.from("learning_notes").select("id", { count: "exact", head: true })
         .eq("user_id", userId).eq("child_id", childId)
-        .gte("record_date", event.starts_on).lte("record_date", event.ends_on);
+        .gte("record_date", createdDate);
       if (event.subject) query = query.eq("subject", event.subject);
       const { count } = await query;
       progress = count ?? 0;
     } else if (event.condition_type === "consecutive_days") {
       const { data } = await admin.from("schedule_occurrences").select("scheduled_date")
         .eq("user_id", userId).eq("child_id", childId).eq("status", "completed")
-        .gte("scheduled_date", event.starts_on).lte("scheduled_date", event.ends_on)
+        .gte("scheduled_date", createdDate)
         .order("scheduled_date");
       const days = [...new Set((data ?? []).map((row: any) => row.scheduled_date))] as string[];
       let run = 0;
@@ -264,9 +264,9 @@ Deno.serve(async (req: Request) => {
     if (action === "child_rewards") {
       await evaluateRewardEvents(admin, userId, childId);
       const historyStart = subtractMonths(seoulDate(), 3);
-      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }] = await Promise.all([
+      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestones, error: milestoneError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
-        admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
+        admin.from("reward_event_awards").select("id,awarded_at,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
           .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
         admin.from("daily_reward_awards").select("id,reward_date,completion_rate,completed_count,total_count,points")
           .eq("user_id", userId).eq("child_id", childId).gte("reward_date", historyStart)
