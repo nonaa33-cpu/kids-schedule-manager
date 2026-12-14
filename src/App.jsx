@@ -4,7 +4,7 @@ import {syncScheduleOccurrences,localDateString} from './lib/occurrences.js';
 
 const DAYS=['월','화','수','목','금','토','일'];
 const today=()=>localDateString();
-const blank=()=>({child_id:'',subject:'',default_weekdays:[1,3,5],default_time:'',default_content:'',start_date:today(),end_date:''});
+const blank=()=>({child_id:'',subject:'',default_weekdays:[],default_time:'',default_content:'',start_date:today(),end_date:''});
 const pad=n=>String(n).padStart(2,'0');
 function addDays(iso,amount){const d=new Date(`${iso}T00:00:00.000Z`);d.setUTCDate(d.getUTCDate()+amount);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}
 function mondayOf(iso){const d=new Date(`${iso}T00:00:00.000Z`);return addDays(iso,1-((d.getUTCDay()||7)))}
@@ -18,6 +18,8 @@ function Login({onLogin}){
 
 function Editor({children,initial,onCancel,onSaved}){
   const[f,setF]=useState(()=>initial?{...initial,default_time:initial.default_time?.slice(0,5)||'',end_date:initial.end_date||''}:blank()),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const timeInput=useRef(null),startInput=useRef(null),endInput=useRef(null);
+  function openPicker(ref){try{if(ref.current?.showPicker)ref.current.showPicker();else ref.current?.focus()}catch{ref.current?.focus()}}
   function set(k,v){setF(o=>({...o,[k]:v}))}
   function day(n){set('default_weekdays',f.default_weekdays.includes(n)?f.default_weekdays.filter(x=>x!==n):[...f.default_weekdays,n].sort((a,b)=>a-b))}
   async function submit(e){
@@ -28,7 +30,7 @@ function Editor({children,initial,onCancel,onSaved}){
     const result=initial?await supabase.from('schedules').update(payload).eq('id',initial.id):await supabase.from('schedules').insert(payload);
     setBusy(false);if(result.error)setError('저장하지 못했습니다. 입력값과 권한을 확인해 주세요.');else onSaved()
   }
-  return <form className="schedule-form" onSubmit={submit}><div className="eyebrow">{initial?'EDIT SCHEDULE':'NEW SCHEDULE'}</div><h3>{initial?'반복 일정 수정':'새 반복 일정 등록'}</h3><div className="form-grid"><label>아이<select value={f.child_id} onChange={e=>set('child_id',e.target.value)} required><option value="">선택해 주세요</option>{children.map(c=><option key={c.id} value={c.id}>{c.display_name} ({c.id})</option>)}</select></label><label>과목 / 활동<input value={f.subject} onChange={e=>set('subject',e.target.value)} placeholder="예: 수학 공부" required maxLength="80"/></label><fieldset className="weekday-field"><legend>반복 요일</legend><div className="weekday-options">{DAYS.map((d,i)=><label className={f.default_weekdays.includes(i+1)?'day selected':'day'} key={d}><input type="checkbox" checked={f.default_weekdays.includes(i+1)} onChange={()=>day(i+1)}/>{d}</label>)}</div></fieldset><label>기본 시간 <small>선택</small><input type="time" value={f.default_time} onChange={e=>set('default_time',e.target.value)}/></label><label>시작일<input type="date" value={f.start_date} onChange={e=>set('start_date',e.target.value)} required/></label><label>종료일 <small>없으면 계속 반복</small><input type="date" min={f.start_date} value={f.end_date} onChange={e=>set('end_date',e.target.value)}/></label><label className="wide">기본 학습 내용 <small>선택</small><textarea rows="3" value={f.default_content} onChange={e=>set('default_content',e.target.value)} placeholder="아이에게 보여줄 안내나 학습 내용을 입력하세요."/></label></div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={onCancel}>취소</button><button className="primary" disabled={busy}>{busy?'저장 중…':'저장하기'}</button></div></form>
+  return <form className="schedule-form" onSubmit={submit}><div className="eyebrow">{initial?'EDIT SCHEDULE':'NEW SCHEDULE'}</div><h3>{initial?'반복 일정 수정':'새 반복 일정 등록'}</h3><div className="form-grid"><label>아이<select value={f.child_id} onChange={e=>set('child_id',e.target.value)} required><option value="">선택해 주세요</option>{children.map(c=><option key={c.id} value={c.id}>{c.display_name} ({c.id})</option>)}</select></label><label>과목 / 활동<input value={f.subject} onChange={e=>set('subject',e.target.value)} placeholder="예: 수학 공부" required maxLength="80"/></label><fieldset className="weekday-field"><legend>반복 요일</legend><div className="weekday-options">{DAYS.map((d,i)=><label className={f.default_weekdays.includes(i+1)?'day selected':'day'} key={d}><input type="checkbox" checked={f.default_weekdays.includes(i+1)} onChange={()=>day(i+1)}/>{d}</label>)}</div></fieldset><label className="picker-label" onClick={e=>{if(e.target===e.currentTarget)openPicker(timeInput)}}>시간 <small>선택</small><input ref={timeInput} type="time" value={f.default_time} onChange={e=>set('default_time',e.target.value)}/></label><label className="picker-label" onClick={e=>{if(e.target===e.currentTarget)openPicker(startInput)}}>시작일<input ref={startInput} type="date" value={f.start_date} onChange={e=>set('start_date',e.target.value)} required/></label><label className="picker-label" onClick={e=>{if(e.target===e.currentTarget)openPicker(endInput)}}>종료일 <small>없으면 계속 반복</small><input ref={endInput} type="date" min={f.start_date} value={f.end_date} onChange={e=>set('end_date',e.target.value)}/></label><label className="wide">기본 학습 내용 <small>선택</small><textarea rows="3" value={f.default_content} onChange={e=>set('default_content',e.target.value)} placeholder="아이에게 보여줄 안내나 학습 내용을 입력하세요."/></label></div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={onCancel}>취소</button><button className="primary" disabled={busy}>{busy?'저장 중…':'저장하기'}</button></div></form>
 }
 
 function ScheduleDetails({schedule,onClose,onChanged}){
@@ -108,6 +110,7 @@ function ChildApp(){
  const date=localDateString(),weekStart=mondayOf(date),weekEnd=addDays(weekStart,6);
  async function call(action,extra={}){const {data,error}=await supabase.functions.invoke('kids-device-api',{body:Object.assign({action},extra)});if(error){let message=error.message||'서버에 연결하지 못했습니다.';try{const detail=await error.context?.json();if(detail?.error)message=detail.error;}catch{}throw new Error(message);}if(data?.error)throw new Error(data.error);return data;}
  useEffect(()=>{let cancelled=false;(async()=>{try{const d=await call('child_init');if(cancelled)return;const list=d.children||[];setChildren(list);const initial=list.find(c=>c.id==='SB')?.id||list[0]?.id||'';if(initial)loadChild(initial);}catch(e){if(!cancelled)setError(e.message||'아이 목록을 불러오지 못했습니다.');}})();return()=>{cancelled=true;requestRef.current++;};},[]);
+ useEffect(()=>{const refreshVisible=()=>{if(document.visibilityState==='visible'&&childId)loadChild(childId)};window.addEventListener('focus',refreshVisible);document.addEventListener('visibilitychange',refreshVisible);return()=>{window.removeEventListener('focus',refreshVisible);document.removeEventListener('visibilitychange',refreshVisible)};},[childId]);
  async function loadChild(id){
   setChildId(id);setItems([]);setWeekItems([]);setNotes([]);setNotice('');setError('');
   if(!id){requestRef.current++;setLoading(false);return}
@@ -127,7 +130,7 @@ function ChildApp(){
  async function saveNote(e){e.preventDefault();try{await call('child_create_note',{child_id:childId,subject,title:noteTitle,content,record_date:date});setSubject('');setNoteTitle('');setContent('');await refreshChild();setNotice('배움 노트를 저장했어요.');}catch(e){setError(e.message);}}
  const statusLabel={scheduled:'예정',postponed:'연기',completed:'완료',skipped:'건너뜀',cancelled:'취소'};
  return <main className="child-page">
-  <header className="child-brand"><div className="brand-tagline">조금씩, 꾸준히</div><h1>내가 만드는 하루</h1><div className="child-top-actions"><span>{date}</span></div></header>
+  <header className="child-brand"><div className="brand-tagline">조금씩, 꾸준히</div><h1>내가 만드는 하루</h1><div className="child-top-actions"><span>{date}</span><button type="button" className="quiet" onClick={()=>loadChild(childId)}>새로고침</button></div></header>
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
    <nav className="child-tabs child-tabs-children" aria-label="아이 선택">{children.map(c=><button type="button" key={c.id} className={childId===c.id?'active':''} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}>{c.display_name}</button>)}</nav>
    <nav className="child-tabs child-tabs-sections" aria-label="화면 선택">
