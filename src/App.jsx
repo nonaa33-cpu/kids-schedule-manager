@@ -103,7 +103,7 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 function DeviceManager({session}){
  const [devices,setDevices]=useState([]),[name,setName]=useState('아이 태블릿'),[token,setToken]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false);
  const headers={Authorization:'Bearer '+session.access_token};
- async function load(){const {data,error}=await supabase.functions.invoke('kids-device-api',{body:{action:'list_devices'},headers});if(error||data?.error)setError(data?.error||'기기 목록을 불러오지 못했습니다.');else setDevices(data.devices||[]);}
+ async function load(){const {data,error}=await supabase.functions.invoke('kids-device-api',{body:{action:'list_devices'},headers});if(error||data?.error)setError(data?.error||'기기 목록을 불러오지 못했습니다.');else setDevices((data.devices||[]).filter(d=>d.is_active));}
  useEffect(()=>{load()},[]);
  async function issue(e){e.preventDefault();setLoading(true);setError('');const {data,error}=await supabase.functions.invoke('kids-device-api',{body:{action:'issue_device',device_name:name},headers});setLoading(false);if(error||data?.error)setError(data?.error||'기기 등록에 실패했습니다.');else{setToken(data.token);load();}}
  async function revoke(id){if(!confirm('이 기기의 접근을 해제할까요?'))return;const {data,error}=await supabase.functions.invoke('kids-device-api',{body:{action:'revoke_device',device_id:id},headers});if(error||data?.error)setError(data?.error||'접근 해제에 실패했습니다.');else load();}
