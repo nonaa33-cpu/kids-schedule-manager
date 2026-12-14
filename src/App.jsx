@@ -238,7 +238,7 @@ function Dashboard({session}){
     }catch(err){console.error(err);setStatsError('통계 데이터를 불러오지 못했습니다. 연결과 권한을 확인해 주세요.')}
     finally{setStatsLoading(false)}
   }
-  async function openStats(){setView('stats');if(!statsLoaded)await loadStats()}
+  async function openStats(){setView('stats');await loadStats()}
   async function active(s){const{error}=await supabase.from('schedules').update({is_active:!s.is_active}).eq('id',s.id);if(error){setError('일정 상태를 변경하지 못했습니다.');return}setStatsLoaded(false);await load()}
   function saved(){setEditor(null);setStatsLoaded(false);load()}
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
