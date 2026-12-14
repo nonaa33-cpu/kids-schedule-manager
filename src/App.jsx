@@ -383,7 +383,7 @@ function Dashboard({session}){
           </div>
         </div>
         <div className="stats-panel">
-          <div className="stats-panel-heading"><div><h3>{statsPeriod==='day'?'오늘 일정':statsPeriod==='week'?'요일별':'주별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
+          <div className="stats-panel-heading"><div><h3>{statsPeriod==='day'?'오늘':statsPeriod==='week'?'요일별':'주별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
           {trendData.some(d=>d.total>0)?<><div className="stats-trend-legend"><span><i className="trend-total-key"/>도래한 일정</span><span><i className="trend-done-key"/>완료</span></div><div className="stats-trend-chart">{trendData.map(row=><div className="stats-trend-column" key={row.period}><div className="stats-trend-bars"><i className="trend-total-bar" style={{height:(row.total?Math.max(6,row.total/trendMax*100):0)+'%'}}/><i className="trend-done-bar" style={{height:(row.completed?Math.max(6,row.completed/trendMax*100):0)+'%'}}/></div><span>{row.period}</span><small>{row.completed}/{row.total}</small></div>)}</div></>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
         </div>
         <div className="stats-panel">
