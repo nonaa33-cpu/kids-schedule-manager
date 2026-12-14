@@ -660,3 +660,22 @@ body:has(.page),body:has(.auth){
 /* Subject label on each learning note, beside edit/delete actions. */
 .child-page .child-note-actions{align-items:center;justify-content:flex-start}
 .child-page .child-note-subject-tag{margin-right:auto;display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#eee9ff;border:1px solid #ded5fb;color:#6752a5;font-size:11px;font-weight:800;line-height:1.3}
+
+
+/* Match the parent page title to the child app title scale and display font. */
+.page .topbar h1{
+  margin:0;
+  font-family:'Jua','Noto Sans KR',sans-serif;
+  font-size:clamp(36px,5.2vw,54px);
+  line-height:1.2;
+  font-weight:400;
+  letter-spacing:-.025em;
+  color:#383c5a;
+}
+@media(max-width:560px){
+  .page .topbar{gap:8px;align-items:center}
+  .page .topbar h1{font-size:36px;white-space:nowrap}
+  .page .topbar-actions{gap:6px;flex-shrink:0}
+  .page .topbar-actions .admin-tag{display:none}
+  .page .topbar-actions .quiet{padding:7px 9px;font-size:11px;white-space:nowrap}
+}
