@@ -71,13 +71,13 @@ const subtractMonths = (iso: string, months: number) => {
 };
 
 async function evaluateRewardEvents(admin: any, userId: string, childId: string) {
-  const today = seoulDate();
   const { data: events, error } = await admin.from("reward_events").select("*")
     .eq("user_id", userId).eq("is_active", true).eq("grant_mode", "auto")
-    .lte("starts_on", today).contains("child_scope", [childId]);
+    .contains("child_scope", [childId]);
   if (error || !events?.length) return;
 
   for (const event of events) {
+    const createdDate = String(event.created_at).slice(0, 10);
     let progress = 0;
     if (event.condition_type === "completed_schedules") {
       let query = admin.from("schedule_occurrences")
@@ -118,7 +118,6 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
       user_id: userId,
       child_id: childId,
       event_id: event.id,
-      reward_type: event.reward_type,
       reward_name: event.reward_name,
       reward_emoji: event.reward_emoji,
       reward_image_path: event.reward_image_path,
@@ -271,9 +270,12 @@ Deno.serve(async (req: Request) => {
         admin.from("daily_reward_awards").select("id,reward_date,completion_rate,completed_count,total_count,points")
           .eq("user_id", userId).eq("child_id", childId).gte("reward_date", historyStart)
           .order("reward_date", { ascending: false }),
+        admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path")
+          .eq("user_id", userId).eq("is_active", true).order("points_required"),
       ]);
-      if (awardsError || historyError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
-      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [] });
+      const earnedMilestones = (milestones ?? []).filter((item: any) => item.points_required <= (wallet?.total_points ?? 0));
+      if (awardsError || historyError || milestoneError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: earnedMilestones });
     }
 
     if (action === "child_today") {
