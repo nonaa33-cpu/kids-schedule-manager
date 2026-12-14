@@ -283,3 +283,38 @@ body:has(.child-page){
 .child-page .child-completed-item small{display:block;margin-top:4px;color:#89968b;font-size:11px}
 .child-page .child-completed-item .child-task-status{flex:0 0 auto;margin:0}
 @media(max-width:560px){.child-page .child-completed-list{grid-template-columns:minmax(0,1fr)}}
+
+
+/* ---------- 넓은 화면 레이아웃 보정 ---------- */
+/* 오늘 카드가 2열일 때 제목과 달성도는 전체 너비를 사용 */
+@media(min-width:760px){
+  .child-page .child-card:has(>.child-task)>.child-progress{
+    grid-column:1/-1;
+    min-width:0;
+  }
+}
+
+/* 아이가 두 명인 현재 구성에서 태블릿 선택 칩을 균등 배치 */
+@media(min-width:561px) and (max-width:1100px){
+  .child-page .child-tabs-children{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+/* 부모 일정 행의 긴 과목명·학습 내용이 버튼 영역을 밀어내지 않도록 */
+.schedule-name{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.schedule-name .content-preview{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.schedule-actions{
+  flex:0 0 auto;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
