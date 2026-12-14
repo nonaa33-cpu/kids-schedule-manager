@@ -797,3 +797,104 @@ body:has(.child-page){
     padding-inline:8px;
   }
 }
+
+
+/* Brighter playful accents — preserve the existing page gradient and task cards */
+.child-page .brand-tagline{
+  color:#9a78c5;
+  font-weight:800;
+  letter-spacing:.045em;
+}
+.child-page .child-brand h1{
+  color:#3f4968;
+}
+.child-page .child-top-actions>span{
+  color:#77718f;
+  font-weight:650;
+}
+.child-page .child-tabs-children button{
+  background:#fffaf0;
+  border-color:#f0dfb9;
+  color:#967342;
+  font-weight:750;
+}
+.child-page .child-tabs-children button:nth-child(2){
+  background:#eff8f3;
+  border-color:#cfe8d9;
+  color:#57856d;
+}
+.child-page .child-tabs-children button.active{
+  background:#e7ddfb;
+  border-color:#cbb8f1;
+  color:#624b9a;
+  box-shadow:0 2px 7px rgba(115,88,174,.13),inset 0 0 0 1px rgba(255,255,255,.45);
+}
+.child-page .child-tabs-children button:nth-child(2).active{
+  background:#d9f0e2;
+  border-color:#add9bf;
+  color:#397653;
+  box-shadow:0 2px 7px rgba(71,139,98,.13),inset 0 0 0 1px rgba(255,255,255,.45);
+}
+.child-page .child-tabs-sections{
+  background:#e9e3f5;
+  border-color:#d9cdec;
+  box-shadow:inset 0 1px 2px rgba(81,57,125,.07);
+}
+.child-page .child-tabs-sections button{
+  color:#75678f;
+  font-weight:750;
+}
+.child-page .child-tabs-sections button.active{
+  background:#fff;
+  border-color:#d9c9f2;
+  color:#6546a0;
+  box-shadow:0 3px 9px rgba(91,67,143,.13),0 1px 2px rgba(62,59,91,.05);
+}
+.child-page .child-section-title h2{color:#414b6b}
+.child-page .child-section-title>span{
+  background:#eee6ff;
+  color:#7454aa;
+}
+.child-page .child-task-actions .primary{
+  background:#d9f1e2;
+  border-color:#b9e2c8;
+  color:#34764e;
+  box-shadow:0 2px 6px rgba(61,133,85,.09);
+}
+.child-page .child-task-actions .quiet{
+  background:#ffe7d8;
+  border-color:#f5cdb8;
+  color:#a95f3e;
+}
+.child-page .child-task-actions .text-button{
+  color:#81749f;
+}
+.child-page .child-week-day h3{color:#7456a7}
+.child-page .child-week-date b{color:#785bb0}
+.child-page .child-status{background:#ece5fa;color:#7455a6}
+.child-page .status-completed{background:#dff2e5;color:#397b51}
+.child-page .status-postponed{background:#ffe8d9;color:#a96545}
+.child-page .status-skipped{background:#eeeaf2;color:#82778e}
+.child-page .note-add-button{
+  background:#e4d9fb;
+  border-color:#cdb9f1;
+  color:#64469c;
+  font-weight:750;
+  box-shadow:0 2px 7px rgba(108,79,166,.09);
+}
+.child-page .child-note-actions .text-button{color:#7557a8}
+.child-page .empty{
+  background:#fbf8ff;
+  border-color:#d8c9ef;
+  color:#786b98;
+}
+.child-page .child-note-modal .form-actions .primary{
+  background:#d9f1e2;
+  border-color:#b9e2c8;
+  color:#34764e;
+}
+@media (min-width:561px) and (max-width:1100px){
+  .child-page .child-tabs-children{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
