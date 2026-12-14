@@ -203,6 +203,7 @@ function ChildApp(){
 
 function Dashboard({session}){
   const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all');
+  const[view,setView]=useState('schedules'),[statsPeriod,setStatsPeriod]=useState('month'),[occurrences,setOccurrences]=useState([]),[notes,setNotes]=useState([]),[statsLoading,setStatsLoading]=useState(false),[statsError,setStatsError]=useState(''),[statsLoaded,setStatsLoaded]=useState(false);
   async function load(){
     setLoading(true);setError('');
     const[c,s]=await Promise.all([supabase.from('children').select('id,display_name').order('id'),supabase.from('schedules').select('id,child_id,subject,activity_name,default_weekdays,default_time,default_content,start_date,end_date,is_active').order('created_at',{ascending:false})]);
@@ -211,12 +212,115 @@ function Dashboard({session}){
     setLoading(false)
   }
   useEffect(()=>{load()},[]);
-  async function active(s){const{error}=await supabase.from('schedules').update({is_active:!s.is_active}).eq('id',s.id);if(error){setError('일정 상태를 변경하지 못했습니다.');return}await load()}
-  function saved(){setEditor(null);load()}
+  async function fetchAllRows(table,columns,orderColumn){
+    const rows=[];let from=0;
+    while(true){
+      const{data,error}=await supabase.from(table).select(columns).order(orderColumn,{ascending:true}).range(from,from+999);
+      if(error)throw error;
+      rows.push(...(data||[]));
+      if(!data||data.length<1000)break;
+      from+=1000;
+    }
+    return rows;
+  }
+  async function loadStats(){
+    setStatsLoading(true);setStatsError('');
+    try{
+      const[o,n]=await Promise.all([
+        fetchAllRows('schedule_occurrences','id,child_id,schedule_id,scheduled_date,status','scheduled_date'),
+        fetchAllRows('learning_notes','id,child_id,record_date,subject,title','record_date')
+      ]);
+      setOccurrences(o);setNotes(n);setStatsLoaded(true);
+    }catch(err){console.error(err);setStatsError('통계 데이터를 불러오지 못했습니다. 연결과 권한을 확인해 주세요.')}
+    finally{setStatsLoading(false)}
+  }
+  async function openStats(){setView('stats');if(!statsLoaded)await loadStats()}
+  async function active(s){const{error}=await supabase.from('schedules').update({is_active:!s.is_active}).eq('id',s.id);if(error){setError('일정 상태를 변경하지 못했습니다.');return}setStatsLoaded(false);await load()}
+  function saved(){setEditor(null);setStatsLoaded(false);load()}
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
-  return <main className="page"><header className="topbar"><div><h1>우리집 학습 관리</h1></div><div className="topbar-actions"><span className="admin-tag">관리용</span><button className="quiet" onClick={()=>supabase.auth.signOut()}>로그아웃</button></div></header><section className="welcome"><div><span className="muted">부모 관리 화면</span><h2>아이들의 일정을 관리해요.</h2><small>{session.user.email}</small></div></section>{error&&<p className="error notice">{error}</p>}<section className="section"><div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div><div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div><div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>{loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={`schedule ${s.is_active?'':'inactive'}`} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}</section>{editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'반복 일정 수정':'반복 일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}{details&&(()=>{const selected=schedules.find(x=>x.id===details);return selected?<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetails(null)}}><section className="admin-modal admin-details-modal" role="dialog" aria-modal="true" aria-label="주별·날짜별 일정 관리"><ScheduleDetails schedule={selected} onClose={()=>setDetails(null)} onChanged={()=>load()}/></section></div>:null})()}<footer>날짜별 일정은 현재 주와 다음 3주까지 자동으로 준비됩니다. 완료·연기·개별 수정 기록은 반복 규칙 변경으로 덮어쓰지 않습니다.</footer></main>
+  const scheduleMap=Object.fromEntries(schedules.map(s=>[s.id,s]));
+  const todayDate=today();
+  const periodStart=statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?todayDate.slice(0,7)+'-01':'0001-01-01';
+  const selectedOccurrences=occurrences.filter(o=>o.scheduled_date<=todayDate&&o.scheduled_date>=periodStart&&o.status!=='cancelled'&&(childFilter==='all'||o.child_id===childFilter));
+  const selectedNotes=notes.filter(n=>n.record_date<=todayDate&&n.record_date>=periodStart&&(childFilter==='all'||n.child_id===childFilter));
+  const completedCount=selectedOccurrences.filter(o=>o.status==='completed').length;
+  const postponedCount=selectedOccurrences.filter(o=>o.status==='postponed').length;
+  const skippedCount=selectedOccurrences.filter(o=>o.status==='skipped').length;
+  const pendingCount=selectedOccurrences.filter(o=>o.status==='scheduled').length;
+  const completionRate=selectedOccurrences.length?Math.round(completedCount/selectedOccurrences.length*100):0;
+  const subjectStats=SUBJECTS.map(subject=>{
+    const rows=selectedOccurrences.filter(o=>scheduleMap[o.schedule_id]?.subject===subject);
+    const done=rows.filter(o=>o.status==='completed').length;
+    return {subject,total:rows.length,done,rate:rows.length?Math.round(done/rows.length*100):0,notes:selectedNotes.filter(n=>n.subject===subject).length};
+  });
+  function bucketLabel(date){return date.slice(5).replace('-','/')}
+  const trendBuckets=[];
+  if(statsPeriod==='week'){
+    const first=mondayOf(todayDate);
+    for(let i=0;i<7;i++){const d=addDays(first,i);trendBuckets.push({start:d,label:['월','화','수','목','금','토','일'][i]})}
+  }else if(statsPeriod==='month'){
+    const first=periodStart;
+    let cursor=mondayOf(first);
+    while(cursor<=todayDate){const end=addDays(cursor,6);trendBuckets.push({start:cursor,label:bucketLabel(cursor)+' 주'});cursor=addDays(end,1)}
+  }else{
+    const firstMonth=todayDate.slice(0,7)+'-01';
+    const monthDate=new Date(firstMonth+'T00:00:00');
+    monthDate.setMonth(monthDate.getMonth()-5);
+    let cursor=monthDate.getFullYear()+'-'+pad(monthDate.getMonth()+1)+'-01';
+    while(cursor<=firstMonth){trendBuckets.push({start:cursor,label:cursor.slice(2,7).replace('-','/'),month:true});const d=new Date(cursor+'T00:00:00');d.setMonth(d.getMonth()+1);cursor=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
+  }
+  const trendData=trendBuckets.map(bucket=>{
+    const rows=selectedOccurrences.filter(o=>bucket.month?o.scheduled_date.slice(0,7)===bucket.start.slice(0,7):statsPeriod==='week'?o.scheduled_date===bucket.start:(o.scheduled_date>=bucket.start&&o.scheduled_date<=addDays(bucket.start,6)));
+    return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
+  });
+  const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'전체 기간';
+  return <main className="page">
+    <header className="topbar"><div><h1>우리집 학습 관리</h1></div><div className="topbar-actions"><span className="admin-tag">관리용</span><button className="quiet" onClick={()=>supabase.auth.signOut()}>로그아웃</button></div></header>
+    <section className="welcome"><div><span className="muted">부모 관리 화면</span><h2>아이들의 일정을 관리해요.</h2><small>{session.user.email}</small></div></section>
+    {error&&<p className="error notice">{error}</p>}
+    <nav className="parent-main-tabs" aria-label="부모 화면 메뉴">
+      <button type="button" className={view==='schedules'?'active':''} onClick={()=>setView('schedules')}>일정 관리</button>
+      <button type="button" className={view==='stats'?'active':''} onClick={openStats}>성장 통계</button>
+    </nav>
+    <div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div>
+    {view==='schedules'?<section className="section">
+      <div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div>
+      <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
+      {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
+    </section>:<section className="section stats-section">
+      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>성장 통계</h2></div><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div>
+      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><span>{periodLabel} · {childFilter==='all'?'두 아이':childLabel(childFilter)}</span></div>
+      {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
+        <div className="stats-summary-grid">
+          <article className="stats-summary-card stats-rate"><span>일정 완료율</span><strong>{completionRate}%</strong><small>{completedCount} / {selectedOccurrences.length}건 완료</small><div className="stats-progress"><i style={{width:completionRate+'%'}}/></div></article>
+          <article className="stats-summary-card"><span>완료</span><strong>{completedCount}<small>건</small></strong><small>완료 처리한 일정</small></article>
+          <article className="stats-summary-card"><span>연기 · 건너뜀</span><strong>{postponedCount+skippedCount}<small>건</small></strong><small>연기 {postponedCount} · 건너뜀 {skippedCount}</small></article>
+          <article className="stats-summary-card"><span>배움노트</span><strong>{selectedNotes.length}<small>건</small></strong><small>작성한 배움 기록</small></article>
+        </div>
+        <div className="stats-panel">
+          <div className="stats-panel-heading"><div><h3>일정 진행 현황</h3><p>예정일이 지난 일정만 집계합니다. 미래 일정과 취소된 일정은 제외됩니다.</p></div></div>
+          <div className="stats-status-grid">
+            <div><span className="status-dot done"/>완료<strong>{completedCount}</strong></div>
+            <div><span className="status-dot pending"/>미완료<strong>{pendingCount}</strong></div>
+            <div><span className="status-dot postponed"/>연기<strong>{postponedCount}</strong></div>
+            <div><span className="status-dot skipped"/>건너뜀<strong>{skippedCount}</strong></div>
+          </div>
+        </div>
+        <div className="stats-panel">
+          <div className="stats-panel-heading"><div><h3>{statsPeriod==='week'?'요일별':statsPeriod==='month'?'주별':'월별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
+          {trendData.some(d=>d.total>0)?<Chart content={{chartType:'bar',xKey:'period',series:[{dataKey:'total',label:'도래한 일정',valueSuffix:'건'},{dataKey:'completed',label:'완료',valueSuffix:'건'}],data:trendData}}/>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
+        </div>
+        <div className="stats-panel">
+          <div className="stats-panel-heading"><div><h3>과목별 학습 현황</h3><p>일정은 도래한 횟수, 배움노트는 작성 건수 기준입니다.</p></div></div>
+          <div className="stats-table-wrap"><table className="stats-table"><thead><tr><th>과목</th><th>일정</th><th>완료</th><th>완료율</th><th>배움노트</th></tr></thead><tbody>{subjectStats.map(row=><tr key={row.subject}><th>{row.subject}</th><td>{row.total}</td><td>{row.done}</td><td>{row.total?row.rate+'%':'—'}</td><td>{row.notes}</td></tr>)}</tbody><tfoot><tr><th>합계</th><td>{selectedOccurrences.length}</td><td>{completedCount}</td><td>{completionRate}%</td><td>{selectedNotes.length}</td></tr></tfoot></table></div>
+        </div>
+      </>}
+    </section>}
+    {editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'반복 일정 수정':'반복 일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}
+    {details&&(()=>{const selected=schedules.find(x=>x.id===details);return selected?<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetails(null)}}><section className="admin-modal admin-details-modal" role="dialog" aria-modal="true" aria-label="주별·날짜별 일정 관리"><ScheduleDetails schedule={selected} onClose={()=>setDetails(null)} onChanged={()=>load()}/></section></div>:null})()}
+    <footer>날짜별 일정은 현재 주와 다음 3주까지 자동으로 준비됩니다. 완료·연기·개별 수정 기록은 반복 규칙 변경으로 덮어쓰지 않습니다.</footer>
+  </main>
 }
-
 export default function App(){
   const[session,setSession]=useState(null);
   if(!configured)return <main className="auth"><section className="login-card"><div className="eyebrow">SETUP REQUIRED</div><h1>Supabase 연결 설정이 필요합니다.</h1><p className="muted">배포 환경에 Supabase URL과 publishable key를 등록해 주세요.</p></section></main>;
