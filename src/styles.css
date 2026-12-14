@@ -594,3 +594,5 @@ body:has(.page),body:has(.auth){
 .monthly-review-card p:last-child{margin-bottom:0}
 .monthly-review-card .review-number{color:#b77b55;font-weight:800;font-variant-numeric:tabular-nums}
 @media(max-width:560px){.stats-period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.stats-period-tabs button{min-width:0;padding:8px 5px;font-size:12px}.monthly-review-card{padding:17px}.monthly-review-card p{font-size:12.5px;line-height:1.85}}
+
+.monthly-review-card .review-change{font-weight:800;font-variant-numeric:tabular-nums}.monthly-review-card .review-change.positive{color:#398a70}.monthly-review-card .review-change.negative{color:#c08058}.monthly-review-card .review-subject{color:#398a70;font-weight:800}.monthly-review-card .review-subject-alt{color:#b77b9a;font-weight:800}.monthly-review-card .review-note-count{color:#8874c5;font-weight:800;font-variant-numeric:tabular-nums}
