@@ -274,6 +274,7 @@ function Dashboard({session}){
     return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
   });
   const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'전체 기간';
+  const trendMax=Math.max(1,...trendData.map(d=>d.total));
   return <main className="page">
     <header className="topbar"><div><h1>우리집 학습 관리</h1></div><div className="topbar-actions"><span className="admin-tag">관리용</span><button className="quiet" onClick={()=>supabase.auth.signOut()}>로그아웃</button></div></header>
     <section className="welcome"><div><span className="muted">부모 관리 화면</span><h2>아이들의 일정을 관리해요.</h2><small>{session.user.email}</small></div></section>
@@ -308,7 +309,7 @@ function Dashboard({session}){
         </div>
         <div className="stats-panel">
           <div className="stats-panel-heading"><div><h3>{statsPeriod==='week'?'요일별':statsPeriod==='month'?'주별':'월별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
-          {trendData.some(d=>d.total>0)?<Chart content={{chartType:'bar',xKey:'period',series:[{dataKey:'total',label:'도래한 일정'},{dataKey:'completed',label:'완료'}],valueSuffix:'건',data:trendData}}/>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
+          {trendData.some(d=>d.total>0)?<><div className="stats-trend-legend"><span><i className="trend-total-key"/>도래한 일정</span><span><i className="trend-done-key"/>완료</span></div><div className="stats-trend-chart">{trendData.map(row=><div className="stats-trend-column" key={row.period}><div className="stats-trend-bars"><i className="trend-total-bar" style={{height:(row.total?Math.max(6,row.total/trendMax*100):0)+'%'}}/><i className="trend-done-bar" style={{height:(row.completed?Math.max(6,row.completed/trendMax*100):0)+'%'}}/></div><span>{row.period}</span><small>{row.completed}/{row.total}</small></div>)}</div></>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
         </div>
         <div className="stats-panel">
           <div className="stats-panel-heading"><div><h3>과목별 학습 현황</h3><p>일정은 도래한 횟수, 배움노트는 작성 건수 기준입니다.</p></div></div>
