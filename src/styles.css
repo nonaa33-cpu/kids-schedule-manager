@@ -795,3 +795,26 @@ body:has(.page),body:has(.auth){
 .child-page .child-brand h1{font-size:54px;line-height:1.2;letter-spacing:-.025em}
 .child-page .child-brand-subtitle{font-size:16px;line-height:1.5}
 @media(max-width:560px){.reward-modal{padding:16px;border-radius:18px}.reward-history-section{padding:13px}.child-page .child-brand h1{font-size:36px;line-height:1.2}.child-page .child-brand-subtitle{font-size:15px}}
+
+/* Reward management refinements */
+.reward-wallet-points{justify-self:start;padding:0;border:0;background:transparent;color:#58419f;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;cursor:pointer;text-align:left}
+.reward-wallet-points:hover{text-decoration:underline;text-underline-offset:4px}
+.reward-wallet-card small{line-height:1.55}
+.reward-milestone-admin{display:grid;gap:12px;padding:18px;background:#fff;border:1px solid #ece8f3;border-radius:17px}
+.reward-milestone-list{display:grid;gap:7px}
+.reward-milestone-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 12px;padding:10px 12px;border:1px solid #f0edf5;border-radius:12px}
+.reward-milestone-row>div:first-child{display:flex;align-items:center;gap:12px;min-width:0}
+.reward-milestone-row>div:first-child strong{min-width:76px;color:#58419f;font-size:13px}
+.reward-milestone-row>div:first-child span{color:#555a78;font-size:12px}
+.reward-milestone-row .reward-event-admin-actions{grid-column:1/-1;justify-content:flex-end}
+.reward-history-modal{width:min(100%,560px)}
+.reward-history-modal .reward-modal-heading{align-items:flex-start}
+.reward-history-modal .reward-modal-heading small{display:block;margin-top:5px;color:#9290a6;font-size:11px}
+.reward-milestone-image{width:42px;height:42px;object-fit:contain;border-radius:10px;background:#f7f5fb}
+@media(max-width:560px){
+ .reward-wallet-points{font-size:24px}
+ .reward-milestone-admin{padding:14px}
+ .reward-milestone-row{padding:9px}
+ .reward-milestone-row>div:first-child{gap:7px}
+ .reward-milestone-row>div:first-child strong{min-width:65px;font-size:12px}
+}
