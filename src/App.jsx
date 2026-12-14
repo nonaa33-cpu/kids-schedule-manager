@@ -203,7 +203,7 @@ function ChildApp(){
 }
 
 function Dashboard({session}){
-  const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all'),[statsChildId,setStatsChildId]=useState('SB'),[statsNotice,setStatsNotice]=useState('');
+  const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all'),[statsChildId,setStatsChildId]=useState('SB');
   const[view,setView]=useState('schedules'),[statsPeriod,setStatsPeriod]=useState('month'),[occurrences,setOccurrences]=useState([]),[notes,setNotes]=useState([]),[statsLoading,setStatsLoading]=useState(false),[statsError,setStatsError]=useState(''),[statsLoaded,setStatsLoaded]=useState(false);
   async function load(){
     setLoading(true);setError('');
@@ -274,21 +274,47 @@ function Dashboard({session}){
     const rows=selectedOccurrences.filter(o=>bucket.month?o.scheduled_date.slice(0,7)===bucket.start.slice(0,7):statsPeriod==='week'?o.scheduled_date===bucket.start:(o.scheduled_date>=bucket.start&&o.scheduled_date<=addDays(bucket.start,6)));
     return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
   });
-  const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'전체 기간';
-  async function copyMonthlyReviewData(){
-    const targetDate=new Date(todayDate+'T00:00:00');
-    targetDate.setDate(1);
-    targetDate.setMonth(targetDate.getMonth()-1);
-    const month=targetDate.getFullYear()+'-'+pad(targetDate.getMonth()+1);
-    const previousDate=new Date(month+'-01T00:00:00');
-    previousDate.setMonth(previousDate.getMonth()-1);
-    const previousMonth=previousDate.getFullYear()+'-'+pad(previousDate.getMonth()+1);
-    const childOccurrences=occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date<=todayDate&&(o.scheduled_date.slice(0,7)===month||o.scheduled_date.slice(0,7)===previousMonth));
-    const childNotes=notes.filter(n=>n.child_id===statsChildId&&(n.record_date.slice(0,7)===month||n.record_date.slice(0,7)===previousMonth));
-    const payload={child:childLabel(statsChildId),current_month:month,comparison_month:previousMonth,occurrences:childOccurrences.map(o=>({date:o.scheduled_date,activity:scheduleMap[o.schedule_id]?.activity_name||'활동명 미입력',subject:scheduleMap[o.schedule_id]?.subject||'기타',status:o.status})),learning_notes:childNotes.map(n=>({date:n.record_date,subject:n.subject,title:n.title,content:n.content}))};
-    try{await navigator.clipboard.writeText(JSON.stringify(payload,null,2));setStatsNotice('월간 분석 자료를 복사했습니다. 대화창에 붙여 넣어 주세요.');}
-    catch{setStatsNotice('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.');}
-  }
+
+  const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':statsPeriod==='all'?'전체 기간':'월간 요약';
+  const monthlyReviews=(()=>{
+    const monthKeys=new Set([
+      ...occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date<=todayDate).map(o=>o.scheduled_date.slice(0,7)),
+      ...notes.filter(n=>n.child_id===statsChildId&&n.record_date<=todayDate).map(n=>n.record_date.slice(0,7))
+    ]);
+    const currentMonth=todayDate.slice(0,7);
+    return [...monthKeys].filter(m=>m<currentMonth).sort((a,b)=>b.localeCompare(a)).map(month=>{
+      const rows=occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date.slice(0,7)===month&&o.scheduled_date<=todayDate);
+      const done=rows.filter(o=>o.status==='completed').length;
+      const rate=rows.length?Math.round(done/rows.length*100):null;
+      const monthNotes=notes.filter(n=>n.child_id===statsChildId&&n.record_date.slice(0,7)===month);
+      const previousDate=new Date(month+'-01T00:00:00');
+      previousDate.setMonth(previousDate.getMonth()-1);
+      const previousMonth=previousDate.getFullYear()+'-'+pad(previousDate.getMonth()+1);
+      const previousRows=occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date.slice(0,7)===previousMonth&&o.scheduled_date<=todayDate);
+      const previousDone=previousRows.filter(o=>o.status==='completed').length;
+      const previousRate=previousRows.length?Math.round(previousDone/previousRows.length*100):null;
+      const change=rate!==null&&previousRate!==null&&previousRate>0?Math.round(((rate-previousRate)/previousRate)*1000)/10:null;
+      const subjectRows=SUBJECTS.map(subject=>{
+        const list=rows.filter(o=>scheduleMap[o.schedule_id]?.subject===subject);
+        const subjectDone=list.filter(o=>o.status==='completed').length;
+        return {subject,total:list.length,done:subjectDone,rate:list.length?Math.round(subjectDone/list.length*100):null};
+      }).filter(x=>x.total>=2);
+      const maxRate=subjectRows.length?Math.max(...subjectRows.map(x=>x.rate)):null;
+      const minRate=subjectRows.length?Math.min(...subjectRows.map(x=>x.rate)):null;
+      const best=subjectRows.filter(x=>x.rate===maxRate);
+      const worst=subjectRows.filter(x=>x.rate===minRate);
+      const noteCounts=SUBJECTS.map(subject=>({subject,count:monthNotes.filter(n=>n.subject===subject).length})).filter(x=>x.count>0);
+      const maxNotes=noteCounts.length?Math.max(...noteCounts.map(x=>x.count)):0;
+      const topNotes=noteCounts.filter(x=>x.count===maxNotes);
+      const title=change!==null&&change>=15?'지난달보다 한층 성장했어요!':change!==null&&change<=-15?'다시 리듬을 찾아가는 한 달이었어요!':rate===null?'배움의 흔적을 차곡차곡 쌓았어요!':rate>=90?'이번 달도 정말 알차게 보냈어요!':rate>=80?'꾸준한 실천이 돋보이는 한 달이었어요!':rate>=70?'조금씩 더 나아가는 한 달이었어요!':rate>=50?'한 걸음씩 성장해가는 중이에요!':'새로운 습관을 만들어가는 한 달이었어요!';
+      const rateSentence=rate===null?'이번 달에는 일정 기록이 없어 완료율을 계산하지 않았습니다.':rate>=90?'계획한 일정을 대부분 완료하며 매우 높은 이행률을 보여주었습니다.':rate>=80?'계획한 일정의 상당 부분을 완료하며 꾸준한 모습을 보여주었습니다.':rate>=70?'전반적으로 양호한 일정 이행률을 보여주었습니다.':rate>=50?'계획한 일정 중 절반 이상을 완료했으며, 일정 이행률을 조금 더 높여갈 여지가 있습니다.':'이번 달에는 계획한 일정의 완료 비율이 다소 낮게 나타났습니다.';
+      const changeSentence=change===null?(previousRate===0&&rate!==null&&rate>0?'지난달에는 완료한 일정이 없었지만 이번 달에는 완료한 일정이 생겼습니다.':''):change>0?'지난달보다 '+change.toFixed(1)+'% 상승해 조금씩 나아지는 모습을 보여주었습니다.':change<0?'지난달보다 '+Math.abs(change).toFixed(1)+'% 하락했습니다.':'지난달과 비슷한 수준을 유지했습니다.';
+      const subjectSentence=best.length&&worst.length?(best[0].subject===worst[0].subject?'과목별 완료율은 '+best[0].subject+'('+best[0].rate+'%)을 포함해 비슷한 수준을 보였습니다.':'가장 높은 완료율을 보인 과목은 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)이고, 상대적으로 낮은 과목은 '+worst.map(x=>x.subject).join('·')+'('+minRate+'%)입니다.'):best.length?'특히 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)에서 좋은 이행 모습을 보여주었습니다.':rows.length?'이번 달은 과목별 일정을 비교하기에는 기록이 충분하지 않습니다.':'';
+      const noteSentence=monthNotes.length===0?'이번 달에는 배움노트 기록이 없습니다.':'이번 달 배움노트는 총 '+monthNotes.length+'건으로, '+(topNotes.length?'특히 '+topNotes.map(x=>x.subject).join('과 ')+' 관련 기록이 가장 많았습니다.':'여러 과목에 걸쳐 배움의 흔적을 남겼습니다.');
+      const closing=rate!==null&&rate<70?'다음 달에는 실천할 수 있는 학습 계획부터 차근차근 살펴보면 좋겠습니다.':change!==null&&change>0?'이번 달의 긍정적인 변화를 다음 달에도 이어가면 좋겠습니다.':topNotes.length?'배움노트에 생각과 경험을 계속 기록하며 학습의 깊이를 더해가면 좋겠습니다.':'지금의 학습 흐름을 이어가며 다음 달에도 새로운 배움에 도전하면 좋겠습니다.';
+      return {month,rate,done,total:rows.length,change,title,rateSentence,changeSentence,subjectSentence,noteSentence,closing};
+    });
+  })();
   const trendMax=Math.max(1,...trendData.map(d=>d.total));
   return <main className="page">
     <header className="topbar"><div><h1>우리집 학습 관리</h1></div><div className="topbar-actions"><span className="admin-tag">관리용</span><button className="quiet" onClick={()=>supabase.auth.signOut()}>로그아웃</button></div></header>
@@ -304,11 +330,21 @@ function Dashboard({session}){
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
       {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
-      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet" onClick={copyMonthlyReviewData} disabled={!statsLoaded||statsLoading}>지난달 분석 자료 복사</button><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
-      <div className="filter-tabs stats-child-tabs" style={{margin:0,display:'flex',gap:6}}>{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>{setStatsChildId(v);setStatsNotice('')}}>{t}</button>)}</div>
-      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
-      {statsNotice&&<p className="success">{statsNotice}</p>}
+      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
+      <div className="filter-tabs stats-child-tabs" style={{margin:0,display:'flex',gap:6}}>{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>setStatsChildId(v)}>{t}</button>)}</div>
+      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체'],['summary','요약']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
+
+        {statsPeriod==='summary'?<div className="monthly-review-list">
+          {monthlyReviews.length===0?<p className="empty">아직 확인할 수 있는 지난달 학습 기록이 없습니다.</p>:monthlyReviews.map(review=><article className="monthly-review-card" key={review.month}>
+            <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월</time></div>
+            <h3>{review.title}</h3>
+            <h4>{childLabel(statsChildId)}의 {Number(review.month.slice(5))}월</h4>
+            <p>이번 달 {childLabel(statsChildId)}이는 {review.rate===null?'기록된 일정이 없습니다.':<>계획한 일정의 <strong className="review-number">{review.rate}%</strong>를 완료했습니다. {review.rateSentence}</>} {review.changeSentence}</p>
+            {review.subjectSentence&&<p>{review.subjectSentence}</p>}
+            <p>{review.noteSentence} {review.closing}</p>
+          </article>)}
+        </div>:<>
         <div className="stats-summary-grid">
           <article className="stats-summary-card stats-rate"><span>일정 완료율</span><strong>{completionRate}%</strong><small>{completedCount} / {selectedOccurrences.length}건 완료</small><div className="stats-progress"><i style={{width:completionRate+'%'}}/></div></article>
           <article className="stats-summary-card"><span>완료</span><strong>{completedCount}<small>건</small></strong><small>완료 처리한 일정</small></article>
@@ -332,6 +368,7 @@ function Dashboard({session}){
           <div className="stats-panel-heading"><div><h3>과목별 학습 현황</h3><p>일정은 도래한 횟수, 배움노트는 작성 건수 기준입니다.</p></div></div>
           <div className="stats-table-wrap"><table className="stats-table"><thead><tr><th>과목</th><th>일정</th><th>완료</th><th>완료율</th><th>배움노트</th></tr></thead><tbody>{subjectStats.map(row=><tr key={row.subject}><th>{row.subject}</th><td>{row.total}</td><td>{row.done}</td><td>{row.total?row.rate+'%':'—'}</td><td>{row.notes}</td></tr>)}</tbody><tfoot><tr><th>합계</th><td>{selectedOccurrences.length}</td><td>{completedCount}</td><td>{completionRate}%</td><td>{selectedNotes.length}</td></tr></tfoot></table></div>
         </div>
+        </>}
       </>}
     </section>}
     {editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'반복 일정 수정':'반복 일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}
