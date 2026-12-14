@@ -201,3 +201,15 @@
     min-width:0;
   }
 }
+
+
+/* Keep the two main actions together; place skip on its own row */
+@media (min-width:561px){
+  .child-task-actions .primary,
+  .child-task-actions .quiet{
+    grid-column:auto;
+  }
+  .child-task-actions .text-button{
+    grid-column:1/-1;
+  }
+}
