@@ -261,9 +261,12 @@ function Dashboard({session}){
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
   const scheduleMap=Object.fromEntries(schedules.map(s=>[s.id,s]));
   const todayDate=today();
-  const periodStart=statsPeriod==='day'?todayDate:statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?todayDate.slice(0,7)+'-01':'0001-01-01';
-  const selectedOccurrences=occurrences.filter(o=>o.scheduled_date<=todayDate&&o.scheduled_date>=periodStart&&o.status!=='cancelled'&&o.child_id===statsChildId);
-  const selectedNotes=notes.filter(n=>n.record_date<=todayDate&&n.record_date>=periodStart&&n.child_id===statsChildId);
+  const monthStart=todayDate.slice(0,7)+'-01';
+  const monthLastDay=new Date(Date.UTC(Number(todayDate.slice(0,4)),Number(todayDate.slice(5,7)),0)).getUTCDate();
+  const periodStart=statsPeriod==='day'?todayDate:statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?monthStart:'0001-01-01';
+  const periodEnd=statsPeriod==='day'?todayDate:statsPeriod==='week'?addDays(mondayOf(todayDate),6):statsPeriod==='month'?todayDate.slice(0,7)+'-'+pad(monthLastDay):todayDate;
+  const selectedOccurrences=occurrences.filter(o=>o.scheduled_date>=periodStart&&o.scheduled_date<=periodEnd&&o.scheduled_date<=todayDate&&o.status!=='cancelled'&&o.child_id===statsChildId);
+  const selectedNotes=notes.filter(n=>n.record_date>=periodStart&&n.record_date<=periodEnd&&n.record_date<=todayDate&&n.child_id===statsChildId);
   const completedCount=selectedOccurrences.filter(o=>o.status==='completed').length;
   const postponedCount=selectedOccurrences.filter(o=>o.status==='postponed').length;
   const skippedCount=selectedOccurrences.filter(o=>o.status==='skipped').length;
@@ -276,28 +279,32 @@ function Dashboard({session}){
   });
   function bucketLabel(date){return date.slice(5).replace('-','/')}
   const trendBuckets=[];
-  if(statsPeriod==='day'){
-    trendBuckets.push({start:todayDate,label:'오늘'});
-  }else if(statsPeriod==='week'){
-    const first=mondayOf(todayDate);
-    for(let i=0;i<7;i++){const d=addDays(first,i);trendBuckets.push({start:d,label:['월','화','수','목','금','토','일'][i]})}
-  }else if(statsPeriod==='month'){
+  if(statsPeriod==='week'){
     const first=periodStart;
-    let cursor=mondayOf(first);
-    while(cursor<=todayDate){const end=addDays(cursor,6);trendBuckets.push({start:cursor,label:bucketLabel(cursor)+' 주'});cursor=addDays(end,1)}
-  }else{
-    const firstMonth=todayDate.slice(0,7)+'-01';
-    const monthDate=new Date(firstMonth+'T00:00:00');
-    monthDate.setMonth(monthDate.getMonth()-5);
-    let cursor=monthDate.getFullYear()+'-'+pad(monthDate.getMonth()+1)+'-01';
-    while(cursor<=firstMonth){trendBuckets.push({start:cursor,label:cursor.slice(2,7).replace('-','/'),month:true});const d=new Date(cursor+'T00:00:00');d.setMonth(d.getMonth()+1);cursor=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01'}
+    for(let i=0;i<7;i++){const d=addDays(first,i);trendBuckets.push({start:d,end:d,label:['월','화','수','목','금','토','일'][i]})}
+  }else if(statsPeriod==='month'){
+    let cursor=periodStart;
+    while(cursor<=periodEnd){
+      const weekday=new Date(cursor+'T00:00:00.000Z').getUTCDay()||7;
+      const end=[addDays(cursor,7-weekday),periodEnd].sort()[0];
+      trendBuckets.push({start:cursor,end,label:cursor.slice(5).replace('-','/')+'–'+end.slice(5).replace('-','/')});
+      cursor=addDays(end,1);
+    }
   }
   const trendData=trendBuckets.map(bucket=>{
-    const rows=selectedOccurrences.filter(o=>bucket.month?o.scheduled_date.slice(0,7)===bucket.start.slice(0,7):statsPeriod==='week'?o.scheduled_date===bucket.start:(o.scheduled_date>=bucket.start&&o.scheduled_date<=addDays(bucket.start,6)));
+    const rows=selectedOccurrences.filter(o=>o.scheduled_date>=bucket.start&&o.scheduled_date<=bucket.end);
     return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
   });
-
+  const donutSegments=[
+    {label:'완료',count:completedCount,color:'#83cfa8',className:'done'},
+    {label:'미완료',count:pendingCount,color:'#a18ae9',className:'pending'},
+    {label:'연기',count:postponedCount,color:'#e9ad82',className:'postponed'},
+    {label:'건너뜀',count:skippedCount,color:'#b7aebe',className:'skipped'}
+  ];
+  let donutAngle=0;
+  const donutGradient=selectedOccurrences.length? 'conic-gradient('+donutSegments.filter(x=>x.count>0).map(x=>{const start=donutAngle;donutAngle+=x.count/selectedOccurrences.length*360;return x.color+' '+start+'deg '+donutAngle+'deg'}).join(', ')+')':'conic-gradient(#e9e4f0 0deg 360deg)';
   const periodLabel=statsPeriod==='day'?'오늘':statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'월간 요약';
+  const periodRangeLabel=statsPeriod==='summary'?'전체 기록':periodStart+' ~ '+periodEnd;
   const monthlyReviews=(()=>{
     const monthKeys=new Set([
       ...occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date<=todayDate).map(o=>o.scheduled_date.slice(0,7)),
@@ -354,7 +361,7 @@ function Dashboard({session}){
       {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className={'child-tag child-tag-'+s.child_id.toLowerCase()}>{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{s.start_date===s.end_date?'단발 일정 · '+s.start_date:(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')+' · '+s.start_date+(s.end_date?' ~ '+s.end_date:'')}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button>{s.start_date!==s.end_date&&<button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button>}<button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 일정이 없습니다.':'해당하는 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
       <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
-      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
+      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)} · {periodRangeLabel}</span></div>
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
 
         {statsPeriod==='summary'?<div className="monthly-review-list">
@@ -383,8 +390,8 @@ function Dashboard({session}){
           </div>
         </div>
         <div className="stats-panel">
-          <div className="stats-panel-heading"><div><h3>{statsPeriod==='day'?'오늘':statsPeriod==='week'?'요일별':'주별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
-          {trendData.some(d=>d.total>0)?<><div className="stats-trend-legend"><span><i className="trend-total-key"/>도래한 일정</span><span><i className="trend-done-key"/>완료</span></div><div className="stats-trend-chart">{trendData.map(row=><div className="stats-trend-column" key={row.period}><div className="stats-trend-bars"><i className="trend-total-bar" style={{height:(row.total?Math.max(6,row.total/trendMax*100):0)+'%'}}/><i className="trend-done-bar" style={{height:(row.completed?Math.max(6,row.completed/trendMax*100):0)+'%'}}/></div><span>{row.period}</span><small>{row.completed}/{row.total}</small></div>)}</div></>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
+          <div className="stats-panel-heading"><div><h3>{statsPeriod==='day'?'오늘 일정 현황':statsPeriod==='week'?'요일별 일정 추이':'주별 일정 추이'}</h3><p>{statsPeriod==='day'?'오늘 도래한 일정의 상태별 구성입니다.': '각 기간에 예정일이 도래한 일정과 완료한 일정입니다.'}</p></div></div>
+          {statsPeriod==='day'?(selectedOccurrences.length>0?<div className="stats-donut-layout"><div className="stats-donut" style={{background:donutGradient}}><div className="stats-donut-hole"><strong>{selectedOccurrences.length}</strong><span>오늘 일정</span></div></div><div className="stats-donut-legend">{donutSegments.map(item=><div key={item.className}><span className={'status-dot '+item.className}/><span>{item.label}</span><strong>{item.count}건</strong><small>{Math.round(item.count/selectedOccurrences.length*100)}%</small></div>)}</div></div>:<p className="empty">오늘 도래한 일정이 없습니다.</p>):trendData.some(d=>d.total>0)?<><div className="stats-trend-legend"><span><i className="trend-total-key"/>도래한 일정</span><span><i className="trend-done-key"/>완료</span></div><div className="stats-trend-chart">{trendData.map(row=><div className="stats-trend-column" key={row.period}><div className="stats-trend-bars"><i className="trend-total-bar" style={{height:(row.total?Math.max(6,row.total/trendMax*100):0)+'%'}}/><i className="trend-done-bar" style={{height:(row.completed?Math.max(6,row.completed/trendMax*100):0)+'%'}}/></div><span>{row.period}</span><small>{row.completed}/{row.total}</small></div>)}</div></>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
         </div>
         <div className="stats-panel">
           <div className="stats-panel-heading"><div><h3>과목별 학습 현황</h3><p>일정은 도래한 횟수, 배움노트는 작성 건수 기준입니다.</p></div></div>
