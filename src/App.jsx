@@ -243,17 +243,19 @@ function Dashboard({session}){
     const nextActive=!s.is_active;
     const{error}=await supabase.from('schedules').update({is_active:nextActive}).eq('id',s.id);
     if(error){setError('일정 상태를 변경하지 못했습니다.');return}
+    let warning='';
     if(!nextActive){
       const{error:cancelError}=await supabase.from('schedule_occurrences')
         .update({status:'cancelled',updated_by:'parent'})
         .eq('schedule_id',s.id).eq('status','scheduled').gte('scheduled_date',today());
       if(cancelError){
         console.error(cancelError);
-        setError('일정은 중지했지만 앞으로의 날짜별 일정을 정리하지 못했습니다. 아이 화면에서는 중지된 일정이 보이지 않도록 처리했습니다.');
+        warning='일정은 중지했지만 앞으로의 날짜별 일정을 정리하지 못했습니다. 아이 화면에서는 중지된 일정이 보이지 않도록 처리했습니다.';
       }
     }
     setStatsLoaded(false);
     await load();
+    if(warning)setError(warning);
   }
   function saved(){setEditor(null);setStatsLoaded(false);load()}
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
