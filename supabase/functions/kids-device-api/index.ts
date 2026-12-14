@@ -114,6 +114,7 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
       reward_type: event.reward_type,
       reward_name: event.reward_name,
       reward_emoji: event.reward_emoji,
+      reward_image_path: event.reward_image_path,
       reward_description: event.reward_description,
     }, { onConflict: "event_id,child_id", ignoreDuplicates: true });
     if (awardError) console.error("event reward award failed:", awardError.message);
@@ -255,13 +256,21 @@ Deno.serve(async (req: Request) => {
 
     if (action === "child_rewards") {
       await evaluateRewardEvents(admin, userId, childId);
-      const [{ data: wallet }, { data: awards, error: awardsError }] = await Promise.all([
+      const historyStart = (() => {
+        const date = new Date(`${seoulDate()}T00:00:00.000Z`);
+        date.setUTCMonth(date.getUTCMonth() - 3);
+        return date.toISOString().slice(0, 10);
+      })();
+      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
-        admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_description,event:reward_events(title)")
+        admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
           .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
+        admin.from("daily_reward_awards").select("id,reward_date,completion_rate,completed_count,total_count,points")
+          .eq("user_id", userId).eq("child_id", childId).gte("reward_date", historyStart)
+          .order("reward_date", { ascending: false }),
       ]);
-      if (awardsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
-      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [] });
+      if (awardsError || historyError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [] });
     }
 
     if (action === "child_today") {
