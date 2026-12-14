@@ -247,6 +247,7 @@ Deno.serve(async (req: Request) => {
     const userId = publicOwnerId;
 
     if (action === "child_rewards") {
+      await evaluateRewardEvents(admin, userId, childId);
       const [{ data: wallet }, { data: awards, error: awardsError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
         admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_description,event:reward_events(title)")
