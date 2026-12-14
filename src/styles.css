@@ -247,3 +247,86 @@
 .note-add-button{padding:10px 14px;min-height:42px;font-size:12px;white-space:nowrap}.child-notes-list>.empty{margin:0}.child-note-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}.child-note-actions .text-button{padding:7px 10px}.child-note-actions .danger-text{color:#a15c52}
 .child-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(30,35,27,.42);display:grid;place-items:center;padding:18px}.child-note-modal{width:min(100%,560px);max-height:min(90vh,760px);overflow:auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 24px 80px rgba(20,25,18,.22)}.child-modal-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.child-modal-heading h2{font-size:19px;margin:0}.child-note-modal .child-note-form{display:grid;gap:14px}.child-note-modal .child-note-form textarea{min-height:170px}.child-note-modal .form-actions{margin-top:2px}
 @media(max-width:560px){.child-week-day{padding:11px}.child-week-day .child-week-item{grid-template-columns:78px minmax(0,1fr) auto;padding:10px;gap:7px}.child-week-day .child-week-date{grid-column:auto;display:block}.child-week-day .child-week-date b{font-size:11px}.child-week-day .child-week-main{min-width:0}.child-note-modal{padding:17px;border-radius:17px}}
+
+/* Tablet-friendly learning-note editor dialog */
+.child-modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:clamp(12px,3vh,28px) 16px;
+}
+.child-note-modal{
+  display:flex;
+  flex-direction:column;
+  width:min(100%,620px);
+  max-height:calc(100dvh - 32px);
+  min-height:0;
+  margin:auto;
+  padding:clamp(18px,3vw,28px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.child-modal-heading{flex:0 0 auto}
+.child-note-modal .child-note-form{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+  width:100%;
+  min-width:0;
+}
+.child-note-modal .child-note-form label{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  width:100%;
+  min-width:0;
+  font-size:14px;
+  font-weight:600;
+}
+.child-note-modal .child-note-form label small{font-weight:400;color:#92978d}
+.child-note-modal .child-note-form input,
+.child-note-modal .child-note-form textarea{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  margin:0;
+  border:1px solid #dfe2d8;
+  border-radius:11px;
+  background:#fff;
+  color:#30352d;
+  font:inherit;
+  font-size:16px;
+  line-height:1.55;
+  padding:12px 14px;
+}
+.child-note-modal .child-note-form input{min-height:50px}
+.child-note-modal .child-note-form textarea{
+  min-height:clamp(150px,25vh,230px);
+  resize:vertical;
+}
+.child-note-modal .form-actions{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:10px;
+  width:100%;
+  margin-top:4px;
+}
+.child-note-modal .form-actions button{min-width:104px;min-height:48px}
+@media(max-width:560px){
+  .child-modal-backdrop{align-items:flex-start;padding:10px}
+  .child-note-modal{width:100%;max-height:calc(100dvh - 20px);padding:18px}
+  .child-note-modal .child-note-form{gap:13px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  .child-modal-backdrop{align-items:flex-start;padding:8px 14px}
+  .child-note-modal{max-height:calc(100dvh - 16px);padding:16px 20px}
+  .child-note-modal .child-note-form{gap:10px}
+  .child-note-modal .child-note-form textarea{min-height:110px}
+}
