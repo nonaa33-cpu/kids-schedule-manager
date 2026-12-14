@@ -679,3 +679,24 @@ body:has(.page),body:has(.auth){
   .page .topbar-actions .admin-tag{display:none}
   .page .topbar-actions .quiet{padding:7px 9px;font-size:11px;white-space:nowrap}
 }
+
+
+/* ---------- 일간 통계 도넛 차트 ---------- */
+.stats-donut-layout{display:flex;align-items:center;justify-content:center;gap:clamp(24px,6vw,64px);padding:14px 8px 8px}
+.stats-donut{display:grid;place-items:center;flex:0 0 190px;width:190px;height:190px;border-radius:50%;position:relative}
+.stats-donut-hole{display:flex;align-items:center;justify-content:center;flex-direction:column;width:118px;height:118px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(70,60,120,.06)}
+.stats-donut-hole strong{color:#383c5a;font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stats-donut-hole span{margin-top:4px;color:#9290a6;font-size:11px}
+.stats-donut-legend{display:grid;gap:12px;min-width:180px}
+.stats-donut-legend>div{display:grid;grid-template-columns:10px minmax(48px,1fr) auto auto;align-items:center;gap:8px;color:#77758f;font-size:13px}
+.stats-donut-legend>div strong{color:#383c5a;font-size:13px;font-variant-numeric:tabular-nums}
+.stats-donut-legend>div small{min-width:38px;color:#9b98ad;text-align:right;font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){
+  .stats-donut-layout{gap:18px;padding:12px 0 4px}
+  .stats-donut{flex-basis:148px;width:148px;height:148px}
+  .stats-donut-hole{width:94px;height:94px}
+  .stats-donut-hole strong{font-size:26px}
+  .stats-donut-legend{min-width:0;gap:10px}
+  .stats-donut-legend>div{grid-template-columns:9px minmax(36px,1fr) auto;gap:6px;font-size:12px}
+  .stats-donut-legend>div small{display:none}
+}
