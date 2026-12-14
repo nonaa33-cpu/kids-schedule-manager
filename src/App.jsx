@@ -141,10 +141,10 @@ function ChildApp(){
  const todayTotal=todayItems.length;
  const progressPercent=todayTotal?Math.round(todayCompleted/todayTotal*100):0;
  const statusLabel={scheduled:'예정',postponed:'연기',completed:'완료',skipped:'건너뜀',cancelled:'취소'};
- const activityName=item=>{const schedule=Array.isArray(item.schedule)?item.schedule[0]:item.schedule;return schedule?.activity_name?.trim()||'할 일'};
+ const activityName=item=>{const schedule=Array.isArray(item.schedule)?item.schedule[0]:item.schedule;return schedule?.activity_name?.trim()||schedule?.subject?.trim()||'할 일'};
  const displayStatus=item=>item.status==='scheduled'&&item.scheduled_date<date?'postponed':item.status;
  const activeItems=items.filter(item=>item.status!=='completed'&&item.status!=='skipped'&&item.status!=='cancelled');
- const completedItems=items.filter(item=>item.status==='completed');
+ const completedItems=items.filter(item=>item.status==='completed'&&item.scheduled_date===date);
  const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
  return <main className="child-page">
@@ -239,7 +239,22 @@ function Dashboard({session}){
     finally{setStatsLoading(false)}
   }
   async function openStats(){setView('stats');await loadStats()}
-  async function active(s){const{error}=await supabase.from('schedules').update({is_active:!s.is_active}).eq('id',s.id);if(error){setError('일정 상태를 변경하지 못했습니다.');return}setStatsLoaded(false);await load()}
+  async function active(s){
+    const nextActive=!s.is_active;
+    const{error}=await supabase.from('schedules').update({is_active:nextActive}).eq('id',s.id);
+    if(error){setError('일정 상태를 변경하지 못했습니다.');return}
+    if(!nextActive){
+      const{error:cancelError}=await supabase.from('schedule_occurrences')
+        .update({status:'cancelled',updated_by:'parent'})
+        .eq('schedule_id',s.id).eq('status','scheduled').gte('scheduled_date',today());
+      if(cancelError){
+        console.error(cancelError);
+        setError('일정은 중지했지만 앞으로의 날짜별 일정을 정리하지 못했습니다. 아이 화면에서는 중지된 일정이 보이지 않도록 처리했습니다.');
+      }
+    }
+    setStatsLoaded(false);
+    await load();
+  }
   function saved(){setEditor(null);setStatsLoaded(false);load()}
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
   const scheduleMap=Object.fromEntries(schedules.map(s=>[s.id,s]));
@@ -334,7 +349,7 @@ function Dashboard({session}){
     {view==='schedules'?<section className="section">
       <div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div>
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
-      {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className={'child-tag child-tag-'+s.child_id.toLowerCase()}>{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{s.start_date===s.end_date?'단발 일정 · '+s.start_date:(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')+' · '+s.start_date+(s.end_date?' ~ '+s.end_date:'')}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button>{s.start_date!==s.end_date&&<button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button>}<button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
+      {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className={'child-tag child-tag-'+s.child_id.toLowerCase()}>{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{s.start_date===s.end_date?'단발 일정 · '+s.start_date:(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')+' · '+s.start_date+(s.end_date?' ~ '+s.end_date:'')}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button>{s.start_date!==s.end_date&&<button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button>}<button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 일정이 없습니다.':'해당하는 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
       <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
       <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
@@ -366,7 +381,7 @@ function Dashboard({session}){
           </div>
         </div>
         <div className="stats-panel">
-          <div className="stats-panel-heading"><div><h3>{statsPeriod==='week'?'요일별':statsPeriod==='month'?'주별':'최근 6개월'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
+          <div className="stats-panel-heading"><div><h3>{statsPeriod==='day'?'오늘 일정':statsPeriod==='week'?'요일별':'주별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
           {trendData.some(d=>d.total>0)?<><div className="stats-trend-legend"><span><i className="trend-total-key"/>도래한 일정</span><span><i className="trend-done-key"/>완료</span></div><div className="stats-trend-chart">{trendData.map(row=><div className="stats-trend-column" key={row.period}><div className="stats-trend-bars"><i className="trend-total-bar" style={{height:(row.total?Math.max(6,row.total/trendMax*100):0)+'%'}}/><i className="trend-done-bar" style={{height:(row.completed?Math.max(6,row.completed/trendMax*100):0)+'%'}}/></div><span>{row.period}</span><small>{row.completed}/{row.total}</small></div>)}</div></>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
         </div>
         <div className="stats-panel">
