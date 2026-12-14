@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
         .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject)")
         .eq("user_id", userId).eq("child_id", childId)
         .lte("scheduled_date", date)
-        .in("status", ["scheduled", "postponed"])
+        .in("status", ["scheduled", "postponed", "completed", "skipped"])
         .order("scheduled_date").order("scheduled_time");
       if (error) return json({ error: "오늘의 할 일을 불러오지 못했습니다." }, 400);
       return json({ occurrences: data ?? [] });
