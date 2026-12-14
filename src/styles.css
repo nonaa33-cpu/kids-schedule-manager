@@ -647,3 +647,17 @@ body:has(.page),body:has(.auth){
   .child-page .child-brand h1{font-size:36px}
   .child-page .child-brand-subtitle{font-size:15px}
 }
+
+
+/* Mobile child header: keep the sparkle on the title line and compact refresh. */
+@media(max-width:560px){
+  .child-page .child-brand{gap:6px;align-items:flex-start}
+  .child-page .child-brand-title{flex:1 1 auto;min-width:0}
+  .child-page .child-brand h1{white-space:nowrap;font-size:clamp(29px,7.2vw,36px)}
+  .child-page .child-top-actions{flex:0 0 auto}
+  .child-page .child-top-actions .quiet{min-height:32px;padding:5px 7px;font-size:10px;white-space:nowrap;border-radius:9px}
+}
+
+/* Subject label on each learning note, beside edit/delete actions. */
+.child-page .child-note-actions{align-items:center;justify-content:flex-start}
+.child-page .child-note-subject-tag{margin-right:auto;display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#eee9ff;border:1px solid #ded5fb;color:#6752a5;font-size:11px;font-weight:800;line-height:1.3}
