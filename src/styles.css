@@ -768,3 +768,32 @@ body:has(.child-page){
   .child-page .child-tabs-sections{gap:3px;padding:4px;border-radius:14px;margin-bottom:16px}
   .child-page .child-tabs-sections button{min-height:43px;padding:9px 3px;font-size:12px;border-radius:10px}
 }
+
+
+/* Tablet: distribute both navigation rows evenly in portrait and landscape */
+@media (min-width:561px) and (max-width:1100px){
+  .child-page .child-tabs-children,
+  .child-page .child-tabs-sections{
+    display:grid;
+    width:100%;
+    max-width:none;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+  }
+  .child-page .child-tabs-children button,
+  .child-page .child-tabs-sections button{
+    width:100%;
+    min-width:0;
+    flex:initial;
+    justify-content:center;
+    text-align:center;
+  }
+  .child-page .child-tabs-children button{
+    min-height:44px;
+    padding-inline:8px;
+  }
+  .child-page .child-tabs-sections button{
+    min-height:48px;
+    padding-inline:8px;
+  }
+}
