@@ -239,7 +239,7 @@ function RewardsAdmin({children,userId}){
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [modalOpen,setModalOpen]=useState(false),[imageFile,setImageFile]=useState(null),[imagePreview,setImagePreview]=useState('');
   const [form,setForm]=useState(()=>({title:'',description:'',starts_on:today(),ends_on:addDays(today(),30),child_scope:['SB','SJ'],condition_type:'completed_schedules',condition_value:'5',subject:'',reward_type:'badge',reward_name:'',reward_description:'',grant_mode:'auto'}));
-  const historyStart=addDays(today(),-90);
+  const historyStart=(()=>{const date=new Date(`${today()}T00:00:00.000Z`);date.setUTCMonth(date.getUTCMonth()-3);return date.toISOString().slice(0,10)})();
   async function load(){
     setLoading(true);setError('');
     const [e,w,a,h]=await Promise.all([
