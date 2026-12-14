@@ -117,7 +117,23 @@ function Dashboard({session}){
 
 export default function App(){
   const[session,setSession]=useState(null),[checking,setChecking]=useState(true);
-  useEffect(()=>{if(!configured){setChecking(false);return}supabase.auth.getSession().then(({data})=>{setSession(data.session);setChecking(false)});const{data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
+  useEffect(()=>{
+    if(!configured){setChecking(false);return}
+    let alive=true;
+    let timer;
+    const timeout=new Promise(resolve=>{timer=window.setTimeout(()=>resolve({data:{session:null},timedOut:true}),5000)});
+    const sessionCheck=supabase.auth.getSession().catch(error=>({data:{session:null},error}));
+    Promise.race([sessionCheck,timeout]).then(result=>{
+      window.clearTimeout(timer);
+      if(!alive)return;
+      if(result.error)console.warn('Could not restore Supabase session:',result.error);
+      if(result.timedOut)console.warn('Supabase session check timed out; showing login form.');
+      setSession(result.data.session);
+      setChecking(false);
+    });
+    const{data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{if(alive)setSession(s)});
+    return()=>{alive=false;window.clearTimeout(timer);subscription.unsubscribe()};
+  },[]);
   if(!configured)return <main className="auth"><section className="login-card"><div className="eyebrow">SETUP REQUIRED</div><h1>Supabase 연결 설정이 필요합니다.</h1><p className="muted">배포 환경에 Supabase URL과 publishable key를 등록해 주세요.</p></section></main>;
   if(checking)return <main className="auth"><p className="muted">로그인 상태를 확인하고 있습니다…</p></main>;
   return session?<Dashboard session={session}/>:<Login onLogin={setSession}/>
