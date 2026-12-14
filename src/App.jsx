@@ -149,7 +149,47 @@ function ChildApp(){
    </nav>
    {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
    {loading?<section className="child-card"><p className="empty">불러오는 중이에요…</p></section>:<>
-    {tab==='today'&&<section className="child-card"><div className="child-section-title"><h2>오늘 할 일</h2><div className="child-section-meta"><span className="today-date">{dateLabel}</span><span>{items.length}개</span></div></div><div className="child-progress" aria-label={todayTotal?'오늘 일정 '+todayTotal+'개 중 '+todayCompleted+'개 완료, '+progressPercent+'% 달성':'오늘 예정된 일정이 없습니다'}><div className="child-progress-heading"><b>오늘의 달성도</b><strong>{todayTotal?todayCompleted+' / '+todayTotal:'일정 없음'}</strong></div><div className="child-progress-track"><div className="child-progress-fill" style={{width:progressPercent+'%'}}></div><span className={'child-progress-mascot '+(progressPercent===100&&todayTotal?'celebrated':'')} style={{left:progressPercent+'%'}} aria-hidden="true">{todayTotal&&progressPercent===100?'🥳🐥':'🐣'}</span></div><div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':progressPercent===100?'와! 오늘 할 일을 모두 해냈어요! 🎉':'조금씩 해내고 있어요! 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div></div>{activeItems.length===0&&completedItems.length===0?<p className="empty">오늘은 할 일이 없어요!</p>:<>{activeItems.length===0&&<p className="empty">진행 중인 일정이 없어요.</p>}{activeItems.map(item=><article className="child-task" key={item.id}><div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div><span className={'child-task-status status-'+item.status}>{statusLabel[item.status]||'예정'}</span><h3>{item.schedule?.subject||'할 일'}</h3>{item.scheduled_content&&<p>{item.scheduled_content}</p>}<div className="child-task-actions"><button className="primary" onClick={()=>update(item.id,'completed')}>완료했어요</button><button className="quiet" onClick={()=>update(item.id,'postponed')}>나중에 할게요</button><button className="text-button" onClick={()=>update(item.id,'skipped')}>건너뛸게요</button></div></article>)}{completedItems.length>0&&<section className="child-completed-section"><h3>완료했어요!</h3><div className="child-completed-list">{completedItems.map(item=><article className="child-completed-item" key={item.id}><div><b>{item.schedule?.subject||'할 일'}</b><small>{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</small></div><span className="child-task-status status-completed">완료</span></article>)}</div></section>}</>}</section>}</section>}
+    {tab==='today'&&(
+      <section className="child-card">
+        <div className="child-section-title">
+          <h2>오늘 할 일</h2>
+          <div className="child-section-meta"><span className="today-date">{dateLabel}</span><span>{items.length}개</span></div>
+        </div>
+        <div className="child-progress" aria-label={todayTotal?'오늘 일정 '+todayTotal+'개 중 '+todayCompleted+'개 완료, '+progressPercent+'% 달성':'오늘 예정된 일정이 없습니다'}>
+          <div className="child-progress-heading"><b>오늘의 달성도</b><strong>{todayTotal?todayCompleted+' / '+todayTotal:'일정 없음'}</strong></div>
+          <div className="child-progress-track"><div className="child-progress-fill" style={{width:progressPercent+'%'}}></div><span className={'child-progress-mascot '+(progressPercent===100&&todayTotal?'celebrated':'')} style={{left:progressPercent+'%'}} aria-hidden="true">{todayTotal&&progressPercent===100?'🥳🐥':'🐣'}</span></div>
+          <div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':progressPercent===100?'와! 오늘 할 일을 모두 해냈어요! 🎉':'조금씩 해내고 있어요! 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div>
+        </div>
+        {activeItems.length===0&&completedItems.length===0&&<p className="empty">오늘은 할 일이 없어요!</p>}
+        {activeItems.length===0&&completedItems.length>0&&<p className="empty">진행 중인 일정이 없어요.</p>}
+        {activeItems.map(item=>(
+          <article className="child-task" key={item.id}>
+            <div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div>
+            <span className={'child-task-status status-'+item.status}>{statusLabel[item.status]||'예정'}</span>
+            <h3>{item.schedule?.subject||'할 일'}</h3>
+            {item.scheduled_content&&<p>{item.scheduled_content}</p>}
+            <div className="child-task-actions">
+              <button className="primary" onClick={()=>update(item.id,'completed')}>완료했어요</button>
+              <button className="quiet" onClick={()=>update(item.id,'postponed')}>나중에 할게요</button>
+              <button className="text-button" onClick={()=>update(item.id,'skipped')}>건너뛸게요</button>
+            </div>
+          </article>
+        ))}
+        {completedItems.length>0&&(
+          <section className="child-completed-section">
+            <h3>완료했어요!</h3>
+            <div className="child-completed-list">
+              {completedItems.map(item=>(
+                <article className="child-completed-item" key={item.id}>
+                  <div><b>{item.schedule?.subject||'할 일'}</b><small>{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</small></div>
+                  <span className="child-task-status status-completed">완료</span>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+      </section>
+    )}
     {tab==='week'&&<section className="child-card"><div className="child-section-title"><h2>일주일 일정</h2><span>{weekStart} ~ {weekEnd}</span></div>{weekItems.length===0?<p className="empty">이번 주에는 등록된 일정이 없어요.</p>:<div className="child-week-days">{Object.entries(weekItems.reduce((g,it)=>{(g[it.scheduled_date]??=[]).push(it);return g},{})).map(([day,items])=><section className="child-week-day" key={day}><h3>{new Date(day+'T00:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}</h3><div className="child-week-list">{items.map(it=><article className="child-week-item" key={it.id}><div className="child-week-date"><b>{it.scheduled_time?.slice(0,5)||'시간 미정'}</b></div><div className="child-week-main"><b>{it.schedule?.subject||'할 일'}</b>{it.scheduled_content&&<small>{it.scheduled_content}</small>}</div><span className={'child-status status-'+it.status}>{statusLabel[it.status]||'예정'}</span></article>)}</div></section>)}</div>}</section>}
     {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>배움노트</h2><button type="button" className="primary note-add-button" onClick={()=>openNoteEditor()}>+ 배움노트 작성</button></div><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.subject}{n.title?' · '+n.title:''}</b><p>{n.content}</p><div className="child-note-actions"><button type="button" className="text-button" onClick={()=>openNoteEditor(n)}>수정</button><button type="button" className="text-button danger-text" onClick={()=>deleteNote(n)}>삭제</button></div></article>)}</div></section>}
    </>}
