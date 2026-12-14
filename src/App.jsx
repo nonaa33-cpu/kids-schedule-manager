@@ -20,19 +20,22 @@ function Login({onLogin}){
 
 function Editor({children,initial,onCancel,onSaved}){
   const[f,setF]=useState(()=>initial?{...initial,activity_name:initial.activity_name||'',default_time:initial.default_time?.slice(0,5)||'',end_date:initial.end_date||''}:blank()),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const[isRecurring,setIsRecurring]=useState(()=>!!initial&&initial.start_date!==initial.end_date);
   const timeInput=useRef(null),startInput=useRef(null),endInput=useRef(null);
   function openPicker(ref){try{if(ref.current?.showPicker)ref.current.showPicker();else ref.current?.focus()}catch{ref.current?.focus()}}
   function set(k,v){setF(o=>({...o,[k]:v}))}
   function day(n){set('default_weekdays',f.default_weekdays.includes(n)?f.default_weekdays.filter(x=>x!==n):[...f.default_weekdays,n].sort((a,b)=>a-b))}
   async function submit(e){
-    e.preventDefault();if(!f.default_weekdays.length){setError('반복 요일을 하나 이상 선택해 주세요.');return}
-    if(f.end_date&&f.end_date<f.start_date){setError('종료일을 시작일 이후로 설정해 주세요.');return}
+    e.preventDefault();
+    if(isRecurring&&!f.default_weekdays.length){setError('반복 요일을 하나 이상 선택해 주세요.');return}
+    if(isRecurring&&f.end_date&&f.end_date<f.start_date){setError('종료일을 시작일 이후로 설정해 주세요.');return}
     setBusy(true);setError('');
-    const payload={child_id:f.child_id,subject:f.subject,activity_name:f.activity_name.trim()||null,default_weekdays:f.default_weekdays,default_time:f.default_time||null,default_content:f.default_content.trim()||null,start_date:f.start_date,end_date:f.end_date||null};
+    const weekday=new Date(f.start_date+'T00:00:00').getDay()||7;
+    const payload={child_id:f.child_id,subject:f.subject,activity_name:f.activity_name.trim()||null,default_weekdays:isRecurring?f.default_weekdays:[weekday],default_time:f.default_time||null,default_content:f.default_content.trim()||null,start_date:f.start_date,end_date:isRecurring?(f.end_date||null):f.start_date};
     const result=initial?await supabase.from('schedules').update(payload).eq('id',initial.id):await supabase.from('schedules').insert(payload);
     setBusy(false);if(result.error)setError('저장하지 못했습니다. 입력값과 권한을 확인해 주세요.');else onSaved()
   }
-  return <form className="schedule-form" onSubmit={submit}><div className="eyebrow">{initial?'EDIT SCHEDULE':'NEW SCHEDULE'}</div><h3>{initial?'반복 일정 수정':'새 반복 일정 등록'}</h3><div className="form-grid"><label>아이<select value={f.child_id} onChange={e=>set('child_id',e.target.value)} required><option value="">선택해 주세요</option>{children.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select></label><label>과목<select value={f.subject} onChange={e=>set('subject',e.target.value)} required><option value="">과목을 선택해 주세요</option>{SUBJECTS.map(subject=><option key={subject} value={subject}>{subject}</option>)}</select></label><label>활동명<input value={f.activity_name} onChange={e=>set('activity_name',e.target.value)} placeholder="예: 사고력 수학, 연산" maxLength="80"/></label><fieldset className="weekday-field"><legend>반복 요일</legend><div className="weekday-options">{DAYS.map((d,i)=><label className={f.default_weekdays.includes(i+1)?'day selected':'day'} key={d}><input type="checkbox" checked={f.default_weekdays.includes(i+1)} onChange={()=>day(i+1)}/>{d}</label>)}</div></fieldset><label className="picker-label" onClick={e=>{if(e.target!==timeInput.current)openPicker(timeInput)}}>시간 <small>선택</small><input ref={timeInput} type="time" value={f.default_time} onChange={e=>set('default_time',e.target.value)}/></label><label className="picker-label" onClick={e=>{if(e.target!==startInput.current)openPicker(startInput)}}>시작일<input ref={startInput} type="date" value={f.start_date} onChange={e=>set('start_date',e.target.value)} required/></label><label className="picker-label" onClick={e=>{if(e.target!==endInput.current)openPicker(endInput)}}>종료일 <small>없으면 계속 반복</small><input ref={endInput} type="date" min={f.start_date} value={f.end_date} onChange={e=>set('end_date',e.target.value)}/></label><label className="wide">기본 학습 내용 <small>선택</small><textarea rows="3" value={f.default_content} onChange={e=>set('default_content',e.target.value)} placeholder="아이에게 보여줄 안내나 학습 내용을 입력하세요."/></label></div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={onCancel}>취소</button><button className="primary" disabled={busy}>{busy?'저장 중…':'저장하기'}</button></div></form>
+  return <form className="schedule-form" onSubmit={submit}><div className="eyebrow">{initial?'EDIT SCHEDULE':'NEW SCHEDULE'}</div><h3>{initial?'일정 수정':'새 일정 등록'}</h3><div className="form-grid"><label>아이<select value={f.child_id} onChange={e=>set('child_id',e.target.value)} required><option value="">선택해 주세요</option>{children.map(c=><option key={c.id} value={c.id}>{c.display_name}</option>)}</select></label><label>과목<select value={f.subject} onChange={e=>set('subject',e.target.value)} required><option value="">과목을 선택해 주세요</option>{SUBJECTS.map(subject=><option key={subject} value={subject}>{subject}</option>)}</select></label><label>활동명<input value={f.activity_name} onChange={e=>set('activity_name',e.target.value)} placeholder="예: 사고력 수학, 연산" maxLength="80"/></label><label className="picker-label" onClick={e=>{if(e.target!==startInput.current)openPicker(startInput)}}>{isRecurring?'시작일':'일정 날짜'}<input ref={startInput} type="date" value={f.start_date} onChange={e=>set('start_date',e.target.value)} required/></label><label className="recurring-toggle wide"><input type="checkbox" checked={isRecurring} onChange={e=>{const checked=e.target.checked;setIsRecurring(checked);if(checked&&!f.default_weekdays.length){const weekday=new Date(f.start_date+'T00:00:00').getDay()||7;set('default_weekdays',[weekday])}}}/> 반복 일정으로 등록</label>{isRecurring&&<><fieldset className="weekday-field"><legend>반복 요일</legend><div className="weekday-options">{DAYS.map((d,i)=><label className={f.default_weekdays.includes(i+1)?'day selected':'day'} key={d}><input type="checkbox" checked={f.default_weekdays.includes(i+1)} onChange={()=>day(i+1)}/>{d}</label>)}</div></fieldset><label className="picker-label" onClick={e=>{if(e.target!==endInput.current)openPicker(endInput)}}>종료일 <small>없으면 계속 반복</small><input ref={endInput} type="date" min={f.start_date} value={f.end_date} onChange={e=>set('end_date',e.target.value)}/></label></>}<label className="picker-label" onClick={e=>{if(e.target!==timeInput.current)openPicker(timeInput)}}>시간 <small>선택</small><input ref={timeInput} type="time" value={f.default_time} onChange={e=>set('default_time',e.target.value)}/></label><label className="wide">기본 학습 내용 <small>선택</small><textarea rows="3" value={f.default_content} onChange={e=>set('default_content',e.target.value)} placeholder="아이에게 보여줄 안내나 학습 내용을 입력하세요."/></label></div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={onCancel}>취소</button><button className="primary" disabled={busy}>{busy?'저장 중…':'저장하기'}</button></div></form>
 }
 
 function ScheduleDetails({schedule,onClose,onChanged}){
@@ -241,7 +244,7 @@ function Dashboard({session}){
   const shown=schedules.filter(s=>(filter==='all'||(filter==='active'?s.is_active:!s.is_active))&&(childFilter==='all'||s.child_id===childFilter));
   const scheduleMap=Object.fromEntries(schedules.map(s=>[s.id,s]));
   const todayDate=today();
-  const periodStart=statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?todayDate.slice(0,7)+'-01':'0001-01-01';
+  const periodStart=statsPeriod==='day'?todayDate:statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?todayDate.slice(0,7)+'-01':'0001-01-01';
   const selectedOccurrences=occurrences.filter(o=>o.scheduled_date<=todayDate&&o.scheduled_date>=periodStart&&o.status!=='cancelled'&&o.child_id===statsChildId);
   const selectedNotes=notes.filter(n=>n.record_date<=todayDate&&n.record_date>=periodStart&&n.child_id===statsChildId);
   const completedCount=selectedOccurrences.filter(o=>o.status==='completed').length;
@@ -256,7 +259,9 @@ function Dashboard({session}){
   });
   function bucketLabel(date){return date.slice(5).replace('-','/')}
   const trendBuckets=[];
-  if(statsPeriod==='week'){
+  if(statsPeriod==='day'){
+    trendBuckets.push({start:todayDate,label:'오늘'});
+  }else if(statsPeriod==='week'){
     const first=mondayOf(todayDate);
     for(let i=0;i<7;i++){const d=addDays(first,i);trendBuckets.push({start:d,label:['월','화','수','목','금','토','일'][i]})}
   }else if(statsPeriod==='month'){
@@ -275,7 +280,7 @@ function Dashboard({session}){
     return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
   });
 
-  const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':statsPeriod==='all'?'전체 기간':'월간 요약';
+  const periodLabel=statsPeriod==='day'?'오늘':statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'월간 요약';
   const monthlyReviews=(()=>{
     const monthKeys=new Set([
       ...occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date<=todayDate).map(o=>o.scheduled_date.slice(0,7)),
@@ -298,7 +303,7 @@ function Dashboard({session}){
         const list=rows.filter(o=>scheduleMap[o.schedule_id]?.subject===subject);
         const subjectDone=list.filter(o=>o.status==='completed').length;
         return {subject,total:list.length,done:subjectDone,rate:list.length?Math.round(subjectDone/list.length*100):null};
-      }).filter(x=>x.total>=2);
+      }).filter(x=>x.total>0);
       const maxRate=subjectRows.length?Math.max(...subjectRows.map(x=>x.rate)):null;
       const minRate=subjectRows.length?Math.min(...subjectRows.map(x=>x.rate)):null;
       const best=subjectRows.filter(x=>x.rate===maxRate);
@@ -325,21 +330,21 @@ function Dashboard({session}){
       <button type="button" className={view==='stats'?'active':''} onClick={openStats}>성장 통계</button>
     </nav>
     {view==='schedules'&&<div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div>}
+    {view==='stats'&&<div className="filter-tabs child-filter-tabs stats-child-tabs">{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>setStatsChildId(v)}>{t}</button>)}</div>}
     {view==='schedules'?<section className="section">
       <div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div>
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
-      {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
+      {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className={'child-tag child-tag-'+s.child_id.toLowerCase()}>{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{s.start_date===s.end_date?'단발 일정 · '+s.start_date:(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')+' · '+s.start_date+(s.end_date?' ~ '+s.end_date:'')}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button>{s.start_date!==s.end_date&&<button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button>}<button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
       <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
-      <div className="filter-tabs stats-child-tabs" style={{margin:0,display:'flex',gap:6}}>{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>setStatsChildId(v)}>{t}</button>)}</div>
-      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체'],['summary','요약']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
+      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
 
         {statsPeriod==='summary'?<div className="monthly-review-list">
           {monthlyReviews.length===0?<p className="empty">아직 확인할 수 있는 지난달 학습 기록이 없습니다.</p>:monthlyReviews.map(review=><article className="monthly-review-card" key={review.month}>
             <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월{review.isCurrentMonth?' · 진행 중':''}</time></div>
             <h3>{review.title}</h3>
-            <h4>{childLabel(statsChildId)}의 {Number(review.month.slice(5))}월</h4>
+            <h4>{childLabel(statsChildId)}이의 {Number(review.month.slice(5))}월</h4>
             <p>이번 달 {childLabel(statsChildId)}이는 {review.rate===null?'기록된 일정이 없습니다.':<>계획한 일정의 <strong className="review-number">{review.rate}%</strong>를 완료했습니다. {review.rateSentence}</>} {review.change!==null?<>지난달보다 <strong className={review.change>=0?'review-change positive':'review-change negative'}>{Math.abs(review.change).toFixed(1)}%</strong> {review.change>0?'상승해 조금씩 나아지는 모습을 보여주었습니다.':review.change<0?'하락했습니다.':'변화 없이 비슷한 수준을 유지했습니다.'}</>:review.changeSentence}</p>
             {review.subjectSentence&&<p>{review.maxRate!==null&&review.maxRate===review.minRate?<>과목별 완료율은 <strong className="review-subject">{review.bestSubjects.join('·')}</strong>을 포함해 큰 차이 없이 고른 모습을 보여주었습니다.</>:review.bestSubjects.length&&review.worstSubjects.length?<>가장 높은 완료율을 보인 과목은 <strong className="review-subject">{review.bestSubjects.join('·')}({review.maxRate}%)</strong>이고, 상대적으로 낮은 과목은 <strong className="review-subject-alt">{review.worstSubjects.join('·')}({review.minRate}%)</strong>입니다.</>:<>이번 달은 과목별 일정을 비교하기에는 기록이 충분하지 않습니다.</>}</p>}
             <p>{review.noteCount===0?'이번 달에는 배움노트 기록이 없습니다.':<>이번 달 배움노트는 총 <strong className="review-note-count">{review.noteCount}건</strong>으로, 특히 <strong className="review-subject">{review.topNoteSubjects.join('·')}</strong> 관련 기록이 가장 많았습니다.</>} {review.closing}</p>
@@ -371,7 +376,7 @@ function Dashboard({session}){
         </>}
       </>}
     </section>}
-    {editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'반복 일정 수정':'반복 일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}
+    {editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'일정 수정':'일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}
     {details&&(()=>{const selected=schedules.find(x=>x.id===details);return selected?<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetails(null)}}><section className="admin-modal admin-details-modal" role="dialog" aria-modal="true" aria-label="주별·날짜별 일정 관리"><ScheduleDetails schedule={selected} onClose={()=>setDetails(null)} onChanged={()=>{setStatsLoaded(false);load()}}/></section></div>:null})()}
     <footer>날짜별 일정은 현재 주와 다음 3주까지 자동으로 준비됩니다. 완료·연기·개별 수정 기록은 반복 규칙 변경으로 덮어쓰지 않습니다.</footer>
   </main>
