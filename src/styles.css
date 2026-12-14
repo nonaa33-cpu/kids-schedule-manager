@@ -629,3 +629,21 @@ body:has(.page),body:has(.auth){
  .child-page .child-brand h1{font-size:27px}
  .child-page .child-brand-subtitle{font-size:12px}
 }
+
+
+/* Restore the original prominent child-page title scale. */
+.child-page .child-brand h1{
+  font-size:clamp(36px,5.2vw,54px);
+  line-height:1.2;
+  letter-spacing:-.025em;
+}
+.child-page .child-brand-subtitle{
+  font-size:16px;
+  line-height:1.5;
+  letter-spacing:.035em;
+  margin-bottom:5px;
+}
+@media(max-width:560px){
+  .child-page .child-brand h1{font-size:36px}
+  .child-page .child-brand-subtitle{font-size:15px}
+}
