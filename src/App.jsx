@@ -137,8 +137,10 @@ function ChildApp(){
  const todayTotal=todayItems.length;
  const progressPercent=todayTotal?Math.round(todayCompleted/todayTotal*100):0;
  const statusLabel={scheduled:'예정',postponed:'연기',completed:'완료',skipped:'건너뜀',cancelled:'취소'};
- const activeItems=items.filter(item=>item.status!=='completed');
+ const displayStatus=item=>item.status==='scheduled'&&item.scheduled_date<date?'postponed':item.status;
+ const activeItems=items.filter(item=>item.status!=='completed'&&item.status!=='skipped'&&item.status!=='cancelled');
  const completedItems=items.filter(item=>item.status==='completed');
+ const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
  return <main className="child-page">
   <header className="child-brand"><div className="brand-tagline">조금씩, 꾸준히</div><h1>내가 만드는 하루</h1><div className="child-top-actions"><button type="button" className="quiet" onClick={()=>loadChild(childId)}>새로고침</button></div></header>
@@ -153,7 +155,7 @@ function ChildApp(){
       <section className="child-card">
         <div className="child-section-title">
           <h2>오늘 할 일</h2>
-          <div className="child-section-meta"><span className="today-date">{dateLabel}</span><span>{items.length}개</span></div>
+          <div className="child-section-meta"><span className="today-date">{dateLabel}</span><span>{visibleItemsCount}개</span></div>
         </div>
         <div className="child-progress" aria-label={todayTotal?'오늘 일정 '+todayTotal+'개 중 '+todayCompleted+'개 완료, '+progressPercent+'% 달성':'오늘 예정된 일정이 없습니다'}>
           <div className="child-progress-heading"><b>오늘의 달성도</b><strong>{todayTotal?todayCompleted+' / '+todayTotal:'일정 없음'}</strong></div>
@@ -165,7 +167,7 @@ function ChildApp(){
         {activeItems.map(item=>(
           <article className="child-task" key={item.id}>
             <div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div>
-            <span className={'child-task-status status-'+item.status}>{statusLabel[item.status]||'예정'}</span>
+            <span className={'child-task-status status-'+displayStatus(item)}>{statusLabel[displayStatus(item)]||'예정'}</span>
             <h3>{item.schedule?.subject||'할 일'}</h3>
             {item.scheduled_content&&<p>{item.scheduled_content}</p>}
             <div className="child-task-actions">
