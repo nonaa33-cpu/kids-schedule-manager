@@ -330,3 +330,87 @@
   .child-note-modal .child-note-form{gap:10px}
   .child-note-modal .child-note-form textarea{min-height:110px}
 }
+
+
+/* Friendly pastel theme for the child-facing experience */
+.child-page{
+  --kid-ink:#46516a;
+  --kid-muted:#8992a5;
+  --kid-line:#e8e8f2;
+  --kid-lavender:#eeeaff;
+  --kid-blue:#e7f3ff;
+  --kid-peach:#fff0e7;
+  --kid-mint:#e7f6ef;
+  color:var(--kid-ink);
+}
+body:has(.child-page){background:#f8f8ff}
+.child-page .brand-tagline{color:#9b91c7;letter-spacing:.06em}
+.child-page .child-brand h1{color:#505779;letter-spacing:-.035em}
+.child-page .child-top-actions{color:#9299aa}
+.child-page .child-top-actions .quiet{
+  border:1px solid #e5e2f4;background:#fff;color:#77749a;border-radius:999px;
+}
+.child-page .child-tabs button{
+  border:1px solid #e9e7f3;background:#fff;color:#8589a0;
+  border-radius:16px;box-shadow:0 3px 10px rgba(91,83,137,.035);
+}
+.child-page .child-tabs button.active{
+  background:var(--kid-lavender);border-color:#d8d0ff;color:#665b9a;
+  box-shadow:inset 0 0 0 1px #d8d0ff,0 4px 12px rgba(120,106,185,.08);
+}
+.child-page .child-card{
+  background:rgba(255,255,255,.94);border:1px solid #eeedf6;
+  border-radius:23px;box-shadow:0 8px 24px rgba(88,91,132,.055);
+}
+.child-page .child-section-title h2{color:#555d7b}
+.child-page .child-section-title span{color:#9992b7}
+.child-page .child-task{
+  background:#fff;border:1px solid #eeeaf7;border-radius:18px;
+  box-shadow:0 3px 12px rgba(92,84,133,.035);
+}
+.child-page .child-task-date{color:#9a91bd}
+.child-page .child-task h3{color:#505a79}
+.child-page .child-task p,.child-page .child-note p{color:#747d91}
+.child-page .child-task-actions button,
+.child-page .note-add-button{border-radius:14px;font-weight:700}
+.child-page .child-task-actions .primary,
+.child-page .note-add-button{
+  background:#dff2e8;border:1px solid #cce9da;color:#47765f;
+  box-shadow:none;
+}
+.child-page .child-task-actions .quiet{
+  background:#fff0e7;border:1px solid #f6dfd2;color:#a8755e;
+}
+.child-page .child-task-actions .text-button{
+  color:#9995ae;background:transparent;border:0;
+}
+.child-page .child-week-day{background:#f9f8ff;border-color:#eeebfa;border-radius:17px}
+.child-page .child-week-day h3{color:#8178ad}
+.child-page .child-week-day .child-week-item{border-color:#efedf7;border-radius:13px}
+.child-page .child-status{background:#f0eff8;color:#817b9b}
+.child-page .status-completed{background:#e4f4eb;color:#568269}
+.child-page .status-postponed{background:#fff1e3;color:#b17c53}
+.child-page .status-skipped{background:#f1eff3;color:#938b98}
+.child-page .child-note{border-color:#efedf6}
+.child-page .child-note b{color:#5b6380}
+.child-page .empty{background:#faf9ff;border-color:#e7e2f5;color:#9291a8;border-radius:16px}
+.child-page .error{background:#fff0ef!important;color:#b56f70}
+.child-page .success{background:#eaf6ef!important;color:#5c8a70}
+.child-modal-backdrop{background:rgba(75,76,112,.34)}
+.child-note-modal{border:1px solid #eeeaf7;border-radius:24px;box-shadow:0 24px 70px rgba(67,66,111,.2)}
+.child-note-modal .child-modal-heading h2{color:#555d7b}
+.child-note-modal .child-note-form input,
+.child-note-modal .child-note-form textarea{border-color:#e5e2f1;background:#fcfbff;color:#505775;border-radius:13px}
+.child-note-modal .child-note-form input:focus,
+.child-note-modal .child-note-form textarea:focus{outline:3px solid #eeeaff;border-color:#cfc5f5}
+.child-note-modal .form-actions .primary{background:#dff2e8;border-color:#cce9da;color:#47765f}
+.child-note-modal .form-actions .quiet{background:#f5f3fb;border-color:#e7e3f2;color:#77758f;border-radius:13px}
+@media(max-width:560px){
+  .child-page .child-task-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .child-page .child-task-actions .primary,
+  .child-page .child-task-actions .quiet{
+    grid-column:auto!important;width:100%;min-width:0;white-space:normal;
+    padding:11px 6px;font-size:12px;line-height:1.3;
+  }
+  .child-page .child-task-actions .text-button{grid-column:1/-1}
+}
