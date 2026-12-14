@@ -244,3 +244,30 @@ body:has(.child-page){
   .child-note-modal .child-note-form{gap:10px}
   .child-note-modal .child-note-form textarea{min-height:110px}
 }
+
+
+/* ---------- 달성도 정렬 및 오늘 일정 상태 ---------- */
+@media(min-width:760px){
+  .child-page .child-progress{
+    display:grid;
+    grid-template-columns:minmax(150px,auto) minmax(180px,1fr) minmax(170px,auto);
+    align-items:center;
+    column-gap:20px;
+  }
+  .child-page .child-progress-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:0}
+  .child-page .child-progress-track{min-width:0;margin:0 16px 0 0}
+  .child-page .child-progress-caption{margin:0;text-align:right}
+}
+.child-page .child-task-status{
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0 0 0 7px;padding:5px 10px;border-radius:999px;
+  background:#f0edf6;color:#706782;font-size:12px;font-weight:800;
+  vertical-align:middle;white-space:nowrap;
+}
+.child-page .child-task-status.status-completed{background:var(--mint-tint);color:var(--mint-deep)}
+.child-page .child-task-status.status-postponed{background:var(--peach-tint);color:var(--peach-deep)}
+.child-page .child-task-status.status-skipped{background:#eeeaf2;color:#6f657c}
+.child-page .child-task-status.status-cancelled{background:#eeeaf2;color:#6f657c;text-decoration:line-through}
+@media(max-width:560px){
+  .child-page .child-task-status{font-size:11px;padding:4px 8px}
+}
