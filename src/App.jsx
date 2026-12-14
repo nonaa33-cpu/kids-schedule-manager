@@ -282,7 +282,7 @@ function Dashboard({session}){
       ...notes.filter(n=>n.child_id===statsChildId&&n.record_date<=todayDate).map(n=>n.record_date.slice(0,7))
     ]);
     const currentMonth=todayDate.slice(0,7);
-    return [...monthKeys].filter(m=>m<currentMonth).sort((a,b)=>b.localeCompare(a)).map(month=>{
+    return [...monthKeys].sort((a,b)=>b.localeCompare(a)).map(month=>{
       const rows=occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date.slice(0,7)===month&&o.scheduled_date<=todayDate);
       const done=rows.filter(o=>o.status==='completed').length;
       const rate=rows.length?Math.round(done/rows.length*100):null;
@@ -309,10 +309,10 @@ function Dashboard({session}){
       const title=change!==null&&change>=15?'지난달보다 한층 성장했어요!':change!==null&&change<=-15?'다시 리듬을 찾아가는 한 달이었어요!':rate===null?'배움의 흔적을 차곡차곡 쌓았어요!':rate>=90?'이번 달도 정말 알차게 보냈어요!':rate>=80?'꾸준한 실천이 돋보이는 한 달이었어요!':rate>=70?'조금씩 더 나아가는 한 달이었어요!':rate>=50?'한 걸음씩 성장해가는 중이에요!':'새로운 습관을 만들어가는 한 달이었어요!';
       const rateSentence=rate===null?'이번 달에는 일정 기록이 없어 완료율을 계산하지 않았습니다.':rate>=90?'계획한 일정을 대부분 완료하며 매우 높은 이행률을 보여주었습니다.':rate>=80?'계획한 일정의 상당 부분을 완료하며 꾸준한 모습을 보여주었습니다.':rate>=70?'전반적으로 양호한 일정 이행률을 보여주었습니다.':rate>=50?'계획한 일정 중 절반 이상을 완료했으며, 일정 이행률을 조금 더 높여갈 여지가 있습니다.':'이번 달에는 계획한 일정의 완료 비율이 다소 낮게 나타났습니다.';
       const changeSentence=change===null?(previousRate===0&&rate!==null&&rate>0?'지난달에는 완료한 일정이 없었지만 이번 달에는 완료한 일정이 생겼습니다.':''):change>0?'지난달보다 '+change.toFixed(1)+'% 상승해 조금씩 나아지는 모습을 보여주었습니다.':change<0?'지난달보다 '+Math.abs(change).toFixed(1)+'% 하락했습니다.':'지난달과 비슷한 수준을 유지했습니다.';
-      const subjectSentence=best.length&&worst.length?(best[0].subject===worst[0].subject?'과목별 완료율은 '+best[0].subject+'('+best[0].rate+'%)을 포함해 비슷한 수준을 보였습니다.':'가장 높은 완료율을 보인 과목은 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)이고, 상대적으로 낮은 과목은 '+worst.map(x=>x.subject).join('·')+'('+minRate+'%)입니다.'):best.length?'특히 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)에서 좋은 이행 모습을 보여주었습니다.':rows.length?'이번 달은 과목별 일정을 비교하기에는 기록이 충분하지 않습니다.':'';
+      const subjectSentence=best.length&&worst.length?(maxRate===minRate?'과목별 완료율은 큰 차이 없이 전반적으로 고른 모습을 보여주었습니다.':'가장 높은 완료율을 보인 과목은 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)이고, 상대적으로 낮은 과목은 '+worst.map(x=>x.subject).join('·')+'('+minRate+'%)입니다.'):best.length?'특히 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)에서 좋은 이행 모습을 보여주었습니다.':rows.length?'이번 달은 과목별 일정을 비교하기에는 기록이 충분하지 않습니다.':'';
       const noteSentence=monthNotes.length===0?'이번 달에는 배움노트 기록이 없습니다.':'이번 달 배움노트는 총 '+monthNotes.length+'건으로, '+(topNotes.length?'특히 '+topNotes.map(x=>x.subject).join('과 ')+' 관련 기록이 가장 많았습니다.':'여러 과목에 걸쳐 배움의 흔적을 남겼습니다.');
       const closing=rate!==null&&rate<70?'다음 달에는 실천할 수 있는 학습 계획부터 차근차근 살펴보면 좋겠습니다.':change!==null&&change>0?'이번 달의 긍정적인 변화를 다음 달에도 이어가면 좋겠습니다.':topNotes.length?'배움노트에 생각과 경험을 계속 기록하며 학습의 깊이를 더해가면 좋겠습니다.':'지금의 학습 흐름을 이어가며 다음 달에도 새로운 배움에 도전하면 좋겠습니다.';
-      return {month,rate,done,total:rows.length,change,title,rateSentence,changeSentence,subjectSentence,noteSentence,closing};
+      return {month,rate,done,total:rows.length,change,title,rateSentence,changeSentence,subjectSentence,noteSentence,closing,isCurrentMonth:month===currentMonth};
     });
   })();
   const trendMax=Math.max(1,...trendData.map(d=>d.total));
@@ -337,7 +337,7 @@ function Dashboard({session}){
 
         {statsPeriod==='summary'?<div className="monthly-review-list">
           {monthlyReviews.length===0?<p className="empty">아직 확인할 수 있는 지난달 학습 기록이 없습니다.</p>:monthlyReviews.map(review=><article className="monthly-review-card" key={review.month}>
-            <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월</time></div>
+            <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월{review.isCurrentMonth?' · 진행 중':''}</time></div>
             <h3>{review.title}</h3>
             <h4>{childLabel(statsChildId)}의 {Number(review.month.slice(5))}월</h4>
             <p>이번 달 {childLabel(statsChildId)}이는 {review.rate===null?'기록된 일정이 없습니다.':<>계획한 일정의 <strong className="review-number">{review.rate}%</strong>를 완료했습니다. {review.rateSentence}</>} {review.changeSentence}</p>
