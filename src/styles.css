@@ -596,3 +596,21 @@ body:has(.page),body:has(.auth){
 @media(max-width:560px){.stats-period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.stats-period-tabs button{min-width:0;padding:8px 5px;font-size:12px}.monthly-review-card{padding:17px}.monthly-review-card p{font-size:12.5px;line-height:1.85}}
 
 .monthly-review-card .review-change{font-weight:800;font-variant-numeric:tabular-nums}.monthly-review-card .review-change.positive{color:#398a70}.monthly-review-card .review-change.negative{color:#c08058}.monthly-review-card .review-subject{color:#398a70;font-weight:800}.monthly-review-card .review-subject-alt{color:#b77b9a;font-weight:800}.monthly-review-card .review-note-count{color:#8874c5;font-weight:800;font-variant-numeric:tabular-nums}
+
+
+/* ---------- 성장 통계 탭 배치 및 아이 구분 ---------- */
+.stats-child-tabs{margin:0 0 14px}
+.stats-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.stats-toolbar .stats-period-tabs{display:flex;flex:0 1 auto;gap:6px}
+.stats-summary-button{flex:0 0 auto;margin-left:auto}
+.stats-toolbar>span{display:none}
+.page .child-tag.child-tag-sb{background:#e7e0ff;color:#58419f;border:1px solid #cfc3f6}
+.page .child-tag.child-tag-sj{background:#dff3e6;color:#28734d;border:1px solid #a9d9bc}
+.recurring-toggle{display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid #e6e1ef;border-radius:12px;background:#fbfaff;color:#5e607b;font-size:13px;font-weight:700}
+.recurring-toggle input{width:17px;height:17px;accent-color:#7b66d6}
+@media(max-width:560px){
+  .stats-toolbar{gap:7px}
+  .stats-toolbar .stats-period-tabs{flex:1 1 auto;min-width:0;gap:4px}
+  .stats-toolbar .stats-period-tabs button{min-width:0;flex:1 1 0;padding:8px 5px;font-size:12px}
+  .stats-summary-button{padding:8px 12px;white-space:nowrap}
+}
