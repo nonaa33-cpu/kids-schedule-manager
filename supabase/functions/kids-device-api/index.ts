@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -61,10 +61,9 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action ?? "");
     const authHeader = req.headers.get("Authorization") ?? "";
     const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (!bearer) return json({ error: "Unauthorized" }, 401);
-
-    // Parent operations require a real Supabase Auth session.
+    // Parent operations still require a real Supabase Auth session.
     if (["issue_device", "revoke_device", "list_devices"].includes(action)) {
+      if (!bearer) return json({ error: "Unauthorized" }, 401);
       const parentClient = createClient(url, publishableKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
@@ -105,20 +104,14 @@ Deno.serve(async (req: Request) => {
       return json({ devices: data ?? [] });
     }
 
-    // Child operations authenticate with a high-entropy device token.
-    const tokenHash = await hashToken(bearer);
-    const { data: device, error: deviceError } = await admin.from("device_access")
-      .select("id,user_id,is_active")
-      .eq("token_hash", tokenHash).eq("is_active", true).maybeSingle();
-    if (deviceError || !device) return json({ error: "기기 인증에 실패했습니다." }, 401);
-    await admin.from("device_access").update({ last_used_at: new Date().toISOString() })
-      .eq("id", device.id);
-
-    const userId = device.user_id;
+    // Child operations are intentionally public for this family app.
+    // Scope every child request to the owner's two configured child profiles.
+    const publicOwnerId = "0418ba18-5628-4350-a9b7-3a9f3b70b102";
 
     if (action === "child_init") {
       const { data, error } = await admin.from("children")
-        .select("id,display_name").eq("user_id", userId).order("id");
+        .select("id,display_name").eq("user_id", publicOwnerId)
+        .in("id", ["SB", "SJ"]).order("id");
       if (error) return json({ error: "아이 목록을 불러오지 못했습니다." }, 400);
       return json({ children: data ?? [] });
     }
@@ -126,8 +119,9 @@ Deno.serve(async (req: Request) => {
     const childId = String(body.child_id ?? "");
     if (!["SB", "SJ"].includes(childId)) return json({ error: "아이를 선택해 주세요." }, 400);
     const { data: child } = await admin.from("children")
-      .select("id").eq("id", childId).eq("user_id", userId).maybeSingle();
+      .select("id").eq("id", childId).eq("user_id", publicOwnerId).maybeSingle();
     if (!child) return json({ error: "아이 정보를 확인할 수 없습니다." }, 403);
+    const userId = publicOwnerId;
 
     if (action === "child_today") {
       const date = String(body.date ?? "");
@@ -182,19 +176,60 @@ Deno.serve(async (req: Request) => {
       return json({ note: data });
     }
 
+    if (action === "child_update_note") {
+      const noteId = String(body.note_id ?? "");
+      const subject = String(body.subject ?? "").trim().slice(0, 80);
+      const title = String(body.title ?? "").trim().slice(0, 120) || null;
+      const content = String(body.content ?? "").trim();
+      const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
+      if (!noteId || !subject || lines.length < 3) return json({ error: "과목을 입력하고 배운 내용을 세 줄 이상 작성해 주세요." }, 400);
+      const { data, error } = await admin.from("learning_notes").update({ subject, title, content }).eq("id", noteId).eq("user_id", userId).eq("child_id", childId).select("id,record_date,subject,title,content,created_at").maybeSingle();
+      if (error) return json({ error: "배움 노트를 수정하지 못했습니다." }, 400);
+      if (!data) return json({ error: "수정할 배움 노트를 찾지 못했습니다." }, 404);
+      return json({ note: data });
+    }
+    if (action === "child_delete_note") {
+      const noteId = String(body.note_id ?? "");
+      if (!noteId) return json({ error: "삭제할 배움 노트 정보가 필요합니다." }, 400);
+      const { data, error } = await admin.from("learning_notes").delete().eq("id", noteId).eq("user_id", userId).eq("child_id", childId).select("id").maybeSingle();
+      if (error) return json({ error: "배움 노트를 삭제하지 못했습니다." }, 400);
+      if (!data) return json({ error: "삭제할 배움 노트를 찾지 못했습니다." }, 404);
+      return json({ success: true });
+    }
+    if (action === "child_week") {
+      const weekStart = String(body.week_start ?? "");
+      const weekEnd = String(body.week_end ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || !/^\d{4}-\d{2}-\d{2}$/.test(weekEnd) || weekEnd < weekStart) {
+        return json({ error: "주간 날짜 범위가 올바르지 않습니다." }, 400);
+      }
+      const { data, error } = await admin.from("schedule_occurrences")
+        .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject)")
+        .eq("user_id", userId).eq("child_id", childId)
+        .gte("scheduled_date", weekStart).lte("scheduled_date", weekEnd)
+        .in("status", ["scheduled", "postponed", "completed", "skipped"])
+        .order("scheduled_date").order("scheduled_time");
+      if (error) return json({ error: "이번 주 일정을 불러오지 못했습니다." }, 400);
+      return json({ occurrences: data ?? [] });
+    }
+
     if (action === "child_notes") {
-      const date = String(body.date ?? new Date().toISOString().slice(0, 10));
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "날짜 형식이 올바르지 않습니다." }, 400);
+      const weekStart = String(body.week_start ?? body.date ?? new Date().toISOString().slice(0, 10));
+      const weekEnd = String(body.week_end ?? weekStart);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || !/^\d{4}-\d{2}-\d{2}$/.test(weekEnd) || weekEnd < weekStart) {
+        return json({ error: "배움 노트 날짜 범위가 올바르지 않습니다." }, 400);
+      }
       const { data, error } = await admin.from("learning_notes")
         .select("id,record_date,subject,title,content,created_at")
-        .eq("user_id", userId).eq("child_id", childId).eq("record_date", date)
+        .eq("user_id", userId).eq("child_id", childId)
+        .gte("record_date", weekStart).lte("record_date", weekEnd)
         .order("created_at", { ascending: false });
       if (error) return json({ error: "배움 노트를 불러오지 못했습니다." }, 400);
       return json({ notes: data ?? [] });
     }
 
     return json({ error: "Unknown action" }, 400);
-  } catch (_error) {
-    return json({ error: "요청을 처리하지 못했습니다." }, 400);
+  } catch (error) {
+    console.error("kids-device-api error:", error instanceof Error ? error.stack : String(error));
+    return json({ error: error instanceof Error ? error.message : String(error) }, 500);
   }
 });
