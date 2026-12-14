@@ -614,3 +614,18 @@ body:has(.page),body:has(.auth){
   .stats-toolbar .stats-period-tabs button{min-width:0;flex:1 1 0;padding:8px 5px;font-size:12px}
   .stats-summary-button{padding:8px 12px;white-space:nowrap}
 }
+
+
+/* ---------- 아이 화면 브랜드 및 오늘의 진행 단계 ---------- */
+.child-page .child-brand{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.child-page .child-brand-title{min-width:0}
+.child-page .child-brand-subtitle{margin:0 0 2px;color:#8b80b8;font-size:13px;font-weight:700;letter-spacing:.04em}
+.child-page .child-brand h1{margin:0;font-family:var(--display);font-size:clamp(27px,4vw,34px);font-weight:400;letter-spacing:-.035em;color:var(--ink)}
+.child-page .child-brand h1 span{display:inline-block;margin-left:3px;font-family:inherit;font-size:.78em;vertical-align:middle;animation:child-sparkle 2.2s ease-in-out infinite}
+@keyframes child-sparkle{0%,100%{transform:scale(.9) rotate(-8deg);opacity:.78}50%{transform:scale(1.12) rotate(9deg);opacity:1}}
+.child-page .child-all-done-message{grid-column:1/-1;margin:0;padding:12px 15px;border-radius:13px;background:#f1faf3;color:#43815b;font-size:13px;font-weight:700;line-height:1.55}
+@media(max-width:560px){
+ .child-page .child-brand{align-items:flex-start}
+ .child-page .child-brand h1{font-size:27px}
+ .child-page .child-brand-subtitle{font-size:12px}
+}
