@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ error: "오늘의 할 일을 불러오지 못했습니다." }, 400);
       const visible = (data ?? []).filter((row) => {
         const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
-        return schedule?.is_active !== false || row.scheduled_date < date || row.status !== "scheduled";
+        return schedule?.is_active !== false || row.scheduled_date < date || !["scheduled", "postponed"].includes(row.status);
       });
       return json({ occurrences: visible });
     }
@@ -220,7 +220,7 @@ Deno.serve(async (req: Request) => {
       const todayInSeoul = `${todayMap.year}-${todayMap.month}-${todayMap.day}`;
       const visible = (data ?? []).filter((row) => {
         const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
-        return schedule?.is_active !== false || row.scheduled_date < todayInSeoul || row.status !== "scheduled";
+        return schedule?.is_active !== false || row.scheduled_date < todayInSeoul || !["scheduled", "postponed"].includes(row.status);
       });
       return json({ occurrences: visible });
     }
