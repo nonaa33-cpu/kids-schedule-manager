@@ -271,3 +271,15 @@ body:has(.child-page){
 @media(max-width:560px){
   .child-page .child-task-status{font-size:11px;padding:4px 8px}
 }
+
+
+/* ---------- 완료 일정 묶음 ---------- */
+.child-page .child-completed-section{grid-column:1/-1;margin-top:8px;padding-top:18px;border-top:2px dashed #e6e0ef}
+.child-page .child-completed-section>h3{margin:0 0 12px;font-family:var(--display);font-size:20px;font-weight:400;color:var(--mint-deep)}
+.child-page .child-completed-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.child-page .child-completed-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:13px 15px;background:#f5faf5;border:1px solid #dcecdf;border-radius:15px}
+.child-page .child-completed-item>div{min-width:0}
+.child-page .child-completed-item b{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:700;color:#526c59}
+.child-page .child-completed-item small{display:block;margin-top:4px;color:#89968b;font-size:11px}
+.child-page .child-completed-item .child-task-status{flex:0 0 auto;margin:0}
+@media(max-width:560px){.child-page .child-completed-list{grid-template-columns:minmax(0,1fr)}}
