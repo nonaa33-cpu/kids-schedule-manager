@@ -1,0 +1,4 @@
+project_id = "oyoiviihqtxjydxhkfic"
+
+# Child device access must be implemented with server-side Edge Functions.
+# Never expose a Supabase secret/service-role key in browser environment variables.
