@@ -127,13 +127,17 @@ Deno.serve(async (req: Request) => {
       const date = String(body.date ?? "");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "날짜 형식이 올바르지 않습니다." }, 400);
       const { data, error } = await admin.from("schedule_occurrences")
-        .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject)")
+        .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject,activity_name,is_active)")
         .eq("user_id", userId).eq("child_id", childId)
         .lte("scheduled_date", date)
         .in("status", ["scheduled", "postponed", "completed", "skipped"])
         .order("scheduled_date").order("scheduled_time");
       if (error) return json({ error: "오늘의 할 일을 불러오지 못했습니다." }, 400);
-      return json({ occurrences: data ?? [] });
+      const visible = (data ?? []).filter((row) => {
+        const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
+        return schedule?.is_active !== false || row.scheduled_date < date || row.status !== "scheduled";
+      });
+      return json({ occurrences: visible });
     }
 
     if (action === "child_update_occurrence") {
@@ -203,13 +207,22 @@ Deno.serve(async (req: Request) => {
         return json({ error: "주간 날짜 범위가 올바르지 않습니다." }, 400);
       }
       const { data, error } = await admin.from("schedule_occurrences")
-        .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject)")
+        .select("id,original_date,scheduled_date,scheduled_time,scheduled_content,status,schedule:schedules(subject,activity_name,is_active)")
         .eq("user_id", userId).eq("child_id", childId)
         .gte("scheduled_date", weekStart).lte("scheduled_date", weekEnd)
         .in("status", ["scheduled", "postponed", "completed", "skipped"])
         .order("scheduled_date").order("scheduled_time");
       if (error) return json({ error: "이번 주 일정을 불러오지 못했습니다." }, 400);
-      return json({ occurrences: data ?? [] });
+      const todayParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      }).formatToParts(new Date());
+      const todayMap = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
+      const todayInSeoul = `${todayMap.year}-${todayMap.month}-${todayMap.day}`;
+      const visible = (data ?? []).filter((row) => {
+        const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
+        return schedule?.is_active !== false || row.scheduled_date < todayInSeoul || row.status !== "scheduled";
+      });
+      return json({ occurrences: visible });
     }
 
     if (action === "child_notes") {
