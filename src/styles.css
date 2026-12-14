@@ -687,3 +687,84 @@ body:has(.child-page){
   .child-page .child-task-actions .primary,
   .child-page .child-task-actions .quiet{min-height:46px;font-size:11px}
 }
+
+
+/* Refined navigation: compact child chips + unified segmented section tabs */
+.child-page .child-tabs-children{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  margin:2px 0 16px;
+}
+.child-page .child-tabs-children button{
+  flex:0 0 auto;
+  min-width:76px;
+  min-height:38px;
+  padding:8px 17px;
+  border:1px solid #e8e6ef;
+  border-radius:999px;
+  background:rgba(255,255,255,.62);
+  color:#9295a5;
+  box-shadow:none;
+  font-size:13px;
+  font-weight:650;
+}
+.child-page .child-tabs-children button.active{
+  background:#e9e5f8;
+  border-color:#dcd5f0;
+  color:#665d91;
+  box-shadow:inset 0 0 0 1px rgba(204,195,235,.25);
+}
+.child-page .child-tabs-sections{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px;
+  padding:5px;
+  margin:0 0 20px;
+  border:1px solid #eae8f1;
+  border-radius:16px;
+  background:#f0eef6;
+  box-shadow:inset 0 1px 2px rgba(63,60,91,.035);
+}
+.child-page .child-tabs-sections button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  min-height:45px;
+  padding:10px 8px;
+  border:1px solid transparent;
+  border-radius:12px;
+  background:transparent;
+  color:#9293a4;
+  box-shadow:none;
+  font-size:13px;
+  font-weight:650;
+  letter-spacing:-.025em;
+  white-space:nowrap;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.child-page .child-tabs-sections button.active{
+  background:#fff;
+  border-color:rgba(229,226,239,.9);
+  color:#5d567f;
+  box-shadow:0 2px 7px rgba(62,59,91,.075),0 1px 2px rgba(62,59,91,.035);
+}
+.child-page .child-tabs-sections button:active{
+  transform:scale(.985);
+}
+@media(min-width:760px){
+  .child-page .child-tabs-children{margin-bottom:18px}
+  .child-page .child-tabs-sections{
+    max-width:640px;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .child-page .child-tabs-sections button{min-height:48px;font-size:14px}
+}
+@media(max-width:560px){
+  .child-page .child-tabs-children{gap:7px;margin-bottom:14px}
+  .child-page .child-tabs-children button{min-height:36px;padding:7px 15px;font-size:12px}
+  .child-page .child-tabs-sections{gap:3px;padding:4px;border-radius:14px;margin-bottom:16px}
+  .child-page .child-tabs-sections button{min-height:43px;padding:9px 3px;font-size:12px;border-radius:10px}
+}
