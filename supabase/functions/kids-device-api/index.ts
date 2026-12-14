@@ -67,7 +67,7 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
   const today = seoulDate();
   const { data: events, error } = await admin.from("reward_events").select("*")
     .eq("user_id", userId).eq("is_active", true).eq("grant_mode", "auto")
-    .lte("starts_on", today).gte("ends_on", today).contains("child_scope", [childId]);
+    .lte("starts_on", today).contains("child_scope", [childId]);
   if (error || !events?.length) return;
 
   for (const event of events) {
@@ -155,12 +155,19 @@ async function settleDailyReward(
 }
 
 async function settlePastDays(admin: any, userId: string, childId: string, today: string) {
-  const { data, error } = await admin.from("schedule_occurrences").select("scheduled_date")
-    .eq("user_id", userId).eq("child_id", childId).lt("scheduled_date", today)
-    .neq("status", "cancelled").order("scheduled_date");
-  if (error || !data?.length) return;
+  const [{ data, error }, { data: awarded, error: awardLookupError }] = await Promise.all([
+    admin.from("schedule_occurrences").select("scheduled_date")
+      .eq("user_id", userId).eq("child_id", childId).lt("scheduled_date", today)
+      .neq("status", "cancelled").order("scheduled_date"),
+    admin.from("daily_reward_awards").select("reward_date")
+      .eq("user_id", userId).eq("child_id", childId),
+  ]);
+  if (error || awardLookupError || !data?.length) return;
+  const completedDates = new Set((awarded ?? []).map((row: any) => row.reward_date));
   const dates = [...new Set(data.map((row: any) => row.scheduled_date))] as string[];
-  for (const date of dates) await settleDailyReward(admin, userId, childId, date, true);
+  for (const date of dates) {
+    if (!completedDates.has(date)) await settleDailyReward(admin, userId, childId, date, true);
+  }
 }
 
 
