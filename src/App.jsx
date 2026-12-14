@@ -137,7 +137,7 @@ function ChildApp(){
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
    <nav className="child-tabs child-tabs-children" aria-label="아이 선택">{children.map(c=><button type="button" key={c.id} className={childId===c.id?'active':''} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}>{c.display_name}</button>)}</nav>
    <nav className="child-tabs child-tabs-sections" aria-label="화면 선택">
-    {[['today','오늘'],['week','일주일 일정'],['notes','배움노트']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
+    {[['today','오늘'],['week','일주일'],['notes','배움노트']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
    </nav>
    {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
    {loading?<section className="child-card"><p className="empty">불러오는 중이에요…</p></section>:<>
