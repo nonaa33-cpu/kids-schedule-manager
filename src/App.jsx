@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {configured,supabase} from './lib/supabase.js';
 import {syncScheduleOccurrences,localDateString} from './lib/occurrences.js';
 
