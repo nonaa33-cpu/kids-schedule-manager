@@ -62,6 +62,13 @@ const addDateDays = (iso: string, days: number) => {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
+const subtractMonths = (iso: string, months: number) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 - months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target.toISOString().slice(0, 10);
+};
 
 async function evaluateRewardEvents(admin: any, userId: string, childId: string) {
   const today = seoulDate();
@@ -256,11 +263,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "child_rewards") {
       await evaluateRewardEvents(admin, userId, childId);
-      const historyStart = (() => {
-        const date = new Date(`${seoulDate()}T00:00:00.000Z`);
-        date.setUTCMonth(date.getUTCMonth() - 3);
-        return date.toISOString().slice(0, 10);
-      })();
+      const historyStart = subtractMonths(seoulDate(), 3);
       const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
         admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
