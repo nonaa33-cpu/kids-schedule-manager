@@ -4,6 +4,14 @@ import {syncScheduleOccurrences,localDateString} from './lib/occurrences.js';
 
 const DAYS=['월','화','수','목','금','토','일'];
 const SUBJECTS=['국어','영어','수학','과학','사회','예술·체육','기타'];
+const REWARD_MILESTONES=[
+  [70,'첫 모험가','🐱'],[150,'호기심 탐험가','🐰'],[300,'숲속 친구','🐼'],[500,'용감한 여우','🦊'],
+  [750,'포근한 곰','🐻'],[1000,'개구리 탐험대','🐸'],[1250,'코알라 친구','🐨'],[1500,'호랑이 도전가','🐯'],
+  [1750,'펭귄 여행자','🐧'],[2000,'사자 리더','🦁'],[2300,'장난꾸러기 원숭이','🐵'],[2600,'햄스터 수집가','🐹'],
+  [2900,'유니콘 꿈꾸미','🦄'],[3200,'바닷속 탐험가','🐙'],[3500,'병아리 챔피언','🐥'],[3800,'나비 여행자','🦋'],
+  [4100,'고래 친구','🐳'],[4400,'거북이 모험가','🐢'],[4700,'부엉이 지혜왕','🦉'],[5000,'드래곤 마스터','🐲']
+];
+
 const childLabel=id=>({SB:'승빈',SJ:'승준'}[id]||id);
 const today=()=>localDateString();
 const blank=()=>({child_id:'',subject:'',activity_name:'',default_weekdays:[],default_time:'',default_content:'',start_date:today(),end_date:''});
@@ -109,7 +117,7 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 
 function ChildApp(){
  const [children,setChildren]=useState([]),[childId,setChildId]=useState('SB'),[tab,setTab]=useState('today');
- const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]);
+ const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[]});
  const requestRef=useRef(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(false),[subject,setSubject]=useState(''),[noteTitle,setNoteTitle]=useState(''),[content,setContent]=useState(''),[noteModal,setNoteModal]=useState(false),[editingNote,setEditingNote]=useState(null),[noteBusy,setNoteBusy]=useState(false);
  const date=localDateString(),weekStart=mondayOf(date),weekEnd=addDays(weekStart,6);
@@ -121,12 +129,13 @@ function ChildApp(){
   if(!id){requestRef.current++;setLoading(false);return}
   const requestId=++requestRef.current;setLoading(true);
   try{
-   const [a,w,n]=await Promise.all([
+   const [a,w,n,r]=await Promise.all([
     call('child_today',{child_id:id,date}),
     call('child_week',{child_id:id,week_start:weekStart,week_end:weekEnd}),
-    call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd})
+    call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd}),
+    call('child_rewards',{child_id:id})
    ]);
-   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);}
+   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[]});}
   }catch(e){if(requestRef.current===requestId)setError(e.message);}
   finally{if(requestRef.current===requestId)setLoading(false)}
  }
@@ -152,7 +161,7 @@ function ChildApp(){
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
    <nav className="child-tabs child-tabs-children" aria-label="아이 선택">{children.map(c=><button type="button" key={c.id} className={childId===c.id?'active':''} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}>{c.display_name}</button>)}</nav>
    <nav className="child-tabs child-tabs-sections" aria-label="화면 선택">
-    {[['today','오늘'],['week','일주일'],['notes','배움노트']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
+    {[['today','오늘'],['week','일주일'],['notes','배움노트'],['rewards','보상']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
    </nav>
    {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
    {loading?<section className="child-card"><p className="empty">불러오는 중이에요…</p></section>:<>
@@ -198,11 +207,96 @@ function ChildApp(){
       </section>
     )}
     {tab==='week'&&<section className="child-card"><div className="child-section-title"><h2>일주일 일정</h2><span>{weekStart} ~ {weekEnd}</span></div>{weekItems.length===0?<p className="empty">이번 주에는 등록된 일정이 없어요.</p>:<div className="child-week-days">{Object.entries(weekItems.reduce((g,it)=>{(g[it.scheduled_date]??=[]).push(it);return g},{})).map(([day,items])=><section className="child-week-day" key={day}><h3>{new Date(day+'T00:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'})}</h3><div className="child-week-list">{items.map(it=><article className="child-week-item" key={it.id}><div className="child-week-date"><b>{it.scheduled_time?.slice(0,5)||'시간 미정'}</b></div><div className="child-week-main"><b>{activityName(it)}</b>{it.scheduled_content&&<small>{it.scheduled_content}</small>}</div><span className={'child-status status-'+it.status}>{statusLabel[it.status]||'예정'}</span></article>)}</div></section>)}</div>}</section>}
-    {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>배움노트</h2><button type="button" className="primary note-add-button" onClick={()=>openNoteEditor()}>+ 배움노트 작성</button></div><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.title||'배움노트'}</b><p>{n.content}</p><div className="child-note-actions"><span className="child-note-subject-tag">{n.subject}</span><button type="button" className="text-button" onClick={()=>openNoteEditor(n)}>수정</button><button type="button" className="text-button danger-text" onClick={()=>deleteNote(n)}>삭제</button></div></article>)}</div></section>}
+    {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>배움노트</h2><button type="button" className="primary note-add-button" onClick={()=>openNoteEditor()}>+ 배움노트 작성</button></div><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.title||'배움노트'}</b><p>{n.content}</p><div className="child-note-actions"><span className="child-note-subject-tag">{n.subject}</span><button type="button" className="text-button" onClick={()=>openNoteEditor(n)}>수정</button><button type="button" className="text-button danger-text" onClick={()=>deleteNote(n)}>삭제</button></div></article>)}</div></section>}{tab==='rewards'&&<section className="child-card child-rewards-card">
+      <div className="child-section-title"><div><h2>나의 보상 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
+      <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
+      <div className="reward-collection-section"><h3>정기 캐릭터</h3><div className="reward-character-grid">
+        <article className={'reward-character '+(rewardInfo.total_points>0?'unlocked':'locked')}><span className="reward-character-emoji">🌱</span><b>기본 캐릭터</b><small>{rewardInfo.total_points>0?'획득 완료':'첫 포인트를 모으면 획득'}</small></article>
+        {REWARD_MILESTONES.map(([points,name,emoji])=>{const unlocked=rewardInfo.total_points>=points;return <article className={'reward-character '+(unlocked?'unlocked':'locked')} key={points}><span className="reward-character-emoji">{emoji}</span><b>{name}</b><small>{unlocked?'획득 완료':points.toLocaleString('ko-KR')+'점 필요'}</small></article>})}
+      </div></div>
+      <div className="reward-collection-section"><h3>이벤트 보상 <span>{rewardInfo.event_awards.length}개</span></h3>
+        {rewardInfo.event_awards.length===0?<p className="empty">아직 획득한 이벤트 보상이 없어요. 특별한 도전을 기다려 보세요!</p>:<div className="reward-event-grid">{rewardInfo.event_awards.map(item=><article className="reward-event-item" key={item.id}><span>{item.reward_emoji}</span><div><b>{item.reward_name}</b><small>{item.event?.title||'특별 보상'} · {new Date(item.awarded_at).toLocaleDateString('ko-KR')}</small>{item.reward_description&&<p>{item.reward_description}</p>}</div></article>)}</div>}
+      </div>
+    </section>}
    </>}
    {noteModal&&<div className="child-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeNoteEditor()}}><section className="child-note-modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-title"><div className="child-modal-heading"><h2 id="note-modal-title">{editingNote?'배움노트 수정':'배움노트 작성'}</h2><button type="button" className="quiet" onClick={closeNoteEditor}>닫기</button></div><form className="child-note-form" onSubmit={saveNote}><label>과목<select value={subject} onChange={e=>setSubject(e.target.value)} required><option value="">과목을 선택해 주세요</option>{SUBJECTS.map(value=><option key={value} value={value}>{value}</option>)}</select></label><label>제목 <small>선택</small><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="오늘 배운 내용"/></label><label>오늘 배운 내용을 세 문장 이상 써 보세요.<small>줄 수가 아니라 문장 수를 기준으로 해요. 문장 끝에 마침표나 물음표를 붙여 주세요.</small><textarea rows="6" value={content} onChange={e=>setContent(e.target.value)} required placeholder={"오늘 무엇을 배웠나요?\n새롭게 알게 된 점은 무엇인가요?\n더 궁금한 점은 무엇인가요?"}/></label>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={closeNoteEditor}>취소</button><button className="primary" disabled={noteBusy}>{noteBusy?'저장 중…':editingNote?'수정하기':'저장하기'}</button></div></form></section></div>}
   </>}
  </main>;
+}
+
+
+function RewardsAdmin({children,userId}){
+  const [events,setEvents]=useState([]),[wallets,setWallets]=useState([]),[awards,setAwards]=useState([]);
+  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const [form,setForm]=useState(()=>({title:'',description:'',starts_on:today(),ends_on:addDays(today(),30),child_scope:['SB','SJ'],condition_type:'completed_schedules',condition_value:'5',subject:'',reward_type:'badge',reward_name:'',reward_emoji:'🏅',reward_description:'',grant_mode:'auto'}));
+  async function load(){
+    setLoading(true);setError('');
+    const [e,w,a]=await Promise.all([
+      supabase.from('reward_events').select('*').order('created_at',{ascending:false}),
+      supabase.from('reward_wallets').select('child_id,total_points'),
+      supabase.from('reward_event_awards').select('id,child_id,event_id,awarded_at,reward_name,reward_emoji')
+    ]);
+    if(e.error||w.error||a.error)setError('보상 정보를 불러오지 못했습니다. 데이터베이스 권한을 확인해 주세요.');
+    else{setEvents(e.data||[]);setWallets(w.data||[]);setAwards(a.data||[])}
+    setLoading(false);
+  }
+  useEffect(()=>{load()},[]);
+  function setField(key,value){setForm(old=>({...old,[key]:value}))}
+  function toggleChild(id){setForm(old=>({...old,child_scope:old.child_scope.includes(id)?old.child_scope.filter(x=>x!==id):[...old.child_scope,id]}))}
+  async function submit(e){
+    e.preventDefault();if(!form.child_scope.length){setError('대상을 한 명 이상 선택해 주세요.');return}
+    if(form.ends_on<form.starts_on){setError('종료일은 시작일 이후로 설정해 주세요.');return}
+    setSaving(true);setError('');setNotice('');
+    const grantMode=form.condition_type==='manual'?'manual':form.grant_mode;
+    const payload={user_id:userId,title:form.title.trim(),description:form.description.trim()||null,starts_on:form.starts_on,ends_on:form.ends_on,child_scope:form.child_scope,condition_type:form.condition_type,condition_value:Math.max(1,Number(form.condition_value)||1),subject:form.subject||null,reward_type:form.reward_type,reward_name:form.reward_name.trim(),reward_emoji:form.reward_emoji.trim()||'🏅',reward_description:form.reward_description.trim()||null,grant_mode:grantMode};
+    const {error:saveError}=await supabase.from('reward_events').insert(payload);
+    if(saveError)setError('이벤트를 등록하지 못했습니다. 입력 내용과 권한을 확인해 주세요.');
+    else{setNotice('이벤트 보상을 등록했습니다.');setForm(old=>({...old,title:'',description:'',reward_name:'',reward_description:''}));await load()}
+    setSaving(false);
+  }
+  async function toggleEvent(event){
+    const {error:updateError}=await supabase.from('reward_events').update({is_active:!event.is_active}).eq('id',event.id);
+    if(updateError)setError('이벤트 상태를 변경하지 못했습니다.');else await load();
+  }
+  async function grant(event,childId){
+    setError('');setNotice('');
+    const {error:grantError}=await supabase.from('reward_event_awards').upsert({user_id:userId,child_id:childId,event_id:event.id,reward_type:event.reward_type,reward_name:event.reward_name,reward_emoji:event.reward_emoji,reward_description:event.reward_description},{onConflict:'event_id,child_id',ignoreDuplicates:true});
+    if(grantError)setError('보상을 지급하지 못했습니다.');else{setNotice((children.find(c=>c.id===childId)?.display_name||childId)+'에게 '+event.reward_name+' 보상을 지급했습니다.');await load()}
+  }
+  const conditionLabel={completed_schedules:'일정 완료 횟수',learning_notes:'배움노트 작성 개수',consecutive_days:'연속 실천 일수',manual:'부모가 직접 지급'};
+  const awarded=(id,childId)=>awards.some(a=>a.event_id===id&&a.child_id===childId);
+  return <section className="section rewards-admin-section">
+    <div className="heading"><div><div className="eyebrow">REWARD STUDIO</div><h2>보상 관리</h2><p className="muted">정기 포인트와 별도로 특별 이벤트 보상을 관리합니다.</p></div><button type="button" className="quiet" onClick={load} disabled={loading}>새로고침</button></div>
+    <div className="reward-wallet-grid">{children.map(child=>{const wallet=wallets.find(w=>w.child_id===child.id);return <article className="reward-wallet-card" key={child.id}><span>{child.display_name}</span><strong>{(wallet?.total_points||0).toLocaleString('ko-KR')} P</strong><small>정기 보상 누적 포인트</small></article>})}</div>
+    <form className="reward-event-form" onSubmit={submit}>
+      <div className="reward-form-heading"><div><b>새 이벤트 만들기</b><small>기간과 조건을 정하면 자동 또는 직접 보상을 지급할 수 있습니다.</small></div></div>
+      <div className="form-grid">
+        <label>이벤트 이름<input value={form.title} onChange={e=>setField('title',e.target.value)} maxLength="100" required placeholder="예: 겨울방학 독서 챌린지"/></label>
+        <label>보상 이름<input value={form.reward_name} onChange={e=>setField('reward_name',e.target.value)} maxLength="80" required placeholder="예: 독서 탐험가"/></label>
+        <label>시작일<input type="date" value={form.starts_on} onChange={e=>setField('starts_on',e.target.value)} required/></label>
+        <label>종료일<input type="date" min={form.starts_on} value={form.ends_on} onChange={e=>setField('ends_on',e.target.value)} required/></label>
+        <fieldset className="reward-fieldset wide"><legend>참여 대상</legend><div className="reward-checks">{children.map(child=><label key={child.id}><input type="checkbox" checked={form.child_scope.includes(child.id)} onChange={()=>toggleChild(child.id)}/>{child.display_name}</label>)}</div></fieldset>
+        <label>달성 조건<select value={form.condition_type} onChange={e=>{setField('condition_type',e.target.value);if(e.target.value==='manual')setField('grant_mode','manual')}}><option value="completed_schedules">일정 완료 횟수</option><option value="learning_notes">배움노트 작성 개수</option><option value="consecutive_days">연속 실천 일수</option><option value="manual">부모가 직접 지급</option></select></label>
+        {form.condition_type!=='manual'&&<label>목표 수치<input type="number" min="1" max="9999" value={form.condition_value} onChange={e=>setField('condition_value',e.target.value)} required/></label>}
+        {(form.condition_type==='completed_schedules'||form.condition_type==='learning_notes')&&<label>과목 제한 <small>선택하지 않으면 전체 과목</small><select value={form.subject} onChange={e=>setField('subject',e.target.value)}><option value="">전체 과목</option>{SUBJECTS.map(s=><option key={s} value={s}>{s}</option>)}</select></label>}
+        <label>보상 종류<select value={form.reward_type} onChange={e=>setField('reward_type',e.target.value)}><option value="badge">배지</option><option value="character">캐릭터</option></select></label>
+        <label>보상 아이콘<input value={form.reward_emoji} onChange={e=>setField('reward_emoji',e.target.value)} maxLength="8" placeholder="🏅"/></label>
+        {form.condition_type!=='manual'&&<label>지급 방식<select value={form.grant_mode} onChange={e=>setField('grant_mode',e.target.value)}><option value="auto">조건 달성 시 자동 지급</option><option value="manual">부모 확인 후 직접 지급</option></select></label>}
+        <label className="wide">이벤트 설명<textarea rows="2" value={form.description} onChange={e=>setField('description',e.target.value)} placeholder="아이에게 보여줄 이벤트 안내"/></label>
+        <label className="wide">보상 설명 <small>선택</small><input value={form.reward_description} onChange={e=>setField('reward_description',e.target.value)} placeholder="이 보상을 받으면 어떤 의미인지 적어 주세요."/></label>
+      </div>
+      {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
+      <div className="form-actions"><button className="primary" disabled={saving}>{saving?'등록 중…':'이벤트 등록하기'}</button></div>
+    </form>
+    <div className="reward-event-list"><div className="reward-form-heading"><b>등록된 이벤트</b><small>자동 조건은 일정 완료 또는 배움노트 저장 시 확인됩니다.</small></div>
+      {loading?<p className="empty">불러오는 중입니다…</p>:events.length===0?<p className="empty">아직 등록된 이벤트가 없습니다.</p>:events.map(event=><article className="reward-event-admin-card" key={event.id}>
+        <div className="reward-event-admin-head"><span className="reward-event-icon">{event.reward_emoji}</span><div><b>{event.title}</b><small>{event.starts_on} ~ {event.ends_on} · {event.reward_name}</small></div><span className={event.is_active?'reward-active':'reward-inactive'}>{event.is_active?'진행':'중지'}</span></div>
+        {event.description&&<p>{event.description}</p>}
+        <div className="reward-event-admin-meta"><span>{conditionLabel[event.condition_type]}{event.condition_type!=='manual'?' '+event.condition_value+'회':''}</span><span>{event.reward_type==='badge'?'배지':'캐릭터'} · {event.grant_mode==='auto'?'자동':'수동'}</span><span>{event.child_scope.map(id=>children.find(c=>c.id===id)?.display_name||id).join(' · ')}</span></div>
+        <div className="reward-event-admin-actions">{event.grant_mode==='manual'&&event.child_scope.map(id=><button type="button" className="quiet" key={id} disabled={awarded(event.id,id)} onClick={()=>grant(event,id)}>{children.find(c=>c.id===id)?.display_name||id}{awarded(event.id,id)?' 지급 완료':'에게 지급'}</button>)}<button type="button" className="text-button" onClick={()=>toggleEvent(event)}>{event.is_active?'이벤트 중지':'이벤트 재개'}</button></div>
+      </article>)}
+    </div>
+  </section>
 }
 
 function Dashboard({session}){
@@ -352,10 +446,11 @@ function Dashboard({session}){
     <nav className="parent-main-tabs" aria-label="부모 화면 메뉴">
       <button type="button" className={view==='schedules'?'active':''} onClick={()=>setView('schedules')}>일정 관리</button>
       <button type="button" className={view==='stats'?'active':''} onClick={openStats}>성장 통계</button>
+      <button type="button" className={view==='rewards'?'active':''} onClick={()=>setView('rewards')}>보상 관리</button>
     </nav>
     {view==='schedules'&&<div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div>}
     {view==='stats'&&<div className="filter-tabs child-filter-tabs stats-child-tabs">{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>setStatsChildId(v)}>{t}</button>)}</div>}
-    {view==='schedules'?<section className="section">
+    {view==='rewards'?<RewardsAdmin children={children} userId={session.user.id}/>:view==='schedules'?<section className="section">
       <div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div>
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
       {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className={'child-tag child-tag-'+s.child_id.toLowerCase()}>{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{s.start_date===s.end_date?'단발 일정 · '+s.start_date:(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')+' · '+s.start_date+(s.end_date?' ~ '+s.end_date:'')}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button>{s.start_date!==s.end_date&&<button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button>}<button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 일정이 없습니다.':'해당하는 일정이 없습니다.'}</p>}</div>}
