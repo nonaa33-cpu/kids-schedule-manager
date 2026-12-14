@@ -203,7 +203,7 @@ function ChildApp(){
 }
 
 function Dashboard({session}){
-  const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all');
+  const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all'),[statsChildId,setStatsChildId]=useState('SB'),[statsNotice,setStatsNotice]=useState('');
   const[view,setView]=useState('schedules'),[statsPeriod,setStatsPeriod]=useState('month'),[occurrences,setOccurrences]=useState([]),[notes,setNotes]=useState([]),[statsLoading,setStatsLoading]=useState(false),[statsError,setStatsError]=useState(''),[statsLoaded,setStatsLoaded]=useState(false);
   async function load(){
     setLoading(true);setError('');
@@ -229,7 +229,7 @@ function Dashboard({session}){
     try{
       const[o,n]=await Promise.all([
         fetchAllRows('schedule_occurrences','id,child_id,schedule_id,scheduled_date,status','scheduled_date'),
-        fetchAllRows('learning_notes','id,child_id,record_date,subject,title','record_date')
+        fetchAllRows('learning_notes','id,child_id,record_date,subject,title,content','record_date')
       ]);
       setOccurrences(o);setNotes(n);setStatsLoaded(true);
     }catch(err){console.error(err);setStatsError('통계 데이터를 불러오지 못했습니다. 연결과 권한을 확인해 주세요.')}
@@ -242,8 +242,8 @@ function Dashboard({session}){
   const scheduleMap=Object.fromEntries(schedules.map(s=>[s.id,s]));
   const todayDate=today();
   const periodStart=statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?todayDate.slice(0,7)+'-01':'0001-01-01';
-  const selectedOccurrences=occurrences.filter(o=>o.scheduled_date<=todayDate&&o.scheduled_date>=periodStart&&o.status!=='cancelled'&&(childFilter==='all'||o.child_id===childFilter));
-  const selectedNotes=notes.filter(n=>n.record_date<=todayDate&&n.record_date>=periodStart&&(childFilter==='all'||n.child_id===childFilter));
+  const selectedOccurrences=occurrences.filter(o=>o.scheduled_date<=todayDate&&o.scheduled_date>=periodStart&&o.status!=='cancelled'&&o.child_id===statsChildId);
+  const selectedNotes=notes.filter(n=>n.record_date<=todayDate&&n.record_date>=periodStart&&n.child_id===statsChildId);
   const completedCount=selectedOccurrences.filter(o=>o.status==='completed').length;
   const postponedCount=selectedOccurrences.filter(o=>o.status==='postponed').length;
   const skippedCount=selectedOccurrences.filter(o=>o.status==='skipped').length;
@@ -275,6 +275,17 @@ function Dashboard({session}){
     return {period:bucket.label,total:rows.length,completed:rows.filter(o=>o.status==='completed').length};
   });
   const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'전체 기간';
+  async function copyMonthlyReviewData(){
+    const month=todayDate.slice(0,7);
+    const previousDate=new Date(month+'-01T00:00:00');
+    previousDate.setMonth(previousDate.getMonth()-1);
+    const previousMonth=previousDate.getFullYear()+'-'+pad(previousDate.getMonth()+1);
+    const childOccurrences=occurrences.filter(o=>o.child_id===statsChildId&&o.status!=='cancelled'&&o.scheduled_date<=todayDate&&(o.scheduled_date.slice(0,7)===month||o.scheduled_date.slice(0,7)===previousMonth));
+    const childNotes=notes.filter(n=>n.child_id===statsChildId&&(n.record_date.slice(0,7)===month||n.record_date.slice(0,7)===previousMonth));
+    const payload={child:childLabel(statsChildId),current_month:month,comparison_month:previousMonth,occurrences:childOccurrences.map(o=>({date:o.scheduled_date,activity:scheduleMap[o.schedule_id]?.activity_name||'활동명 미입력',subject:scheduleMap[o.schedule_id]?.subject||'기타',status:o.status})),learning_notes:childNotes.map(n=>({date:n.record_date,subject:n.subject,title:n.title,content:n.content}))};
+    try{await navigator.clipboard.writeText(JSON.stringify(payload,null,2));setStatsNotice('월간 분석 자료를 복사했습니다. 대화창에 붙여 넣어 주세요.');}
+    catch{setStatsNotice('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.');}
+  }
   const trendMax=Math.max(1,...trendData.map(d=>d.total));
   return <main className="page">
     <header className="topbar"><div><h1>우리집 학습 관리</h1></div><div className="topbar-actions"><span className="admin-tag">관리용</span><button className="quiet" onClick={()=>supabase.auth.signOut()}>로그아웃</button></div></header>
@@ -284,14 +295,15 @@ function Dashboard({session}){
       <button type="button" className={view==='schedules'?'active':''} onClick={()=>setView('schedules')}>일정 관리</button>
       <button type="button" className={view==='stats'?'active':''} onClick={openStats}>성장 통계</button>
     </nav>
-    <div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div>
+    {view==='schedules'&&<div className="filter-tabs child-filter-tabs">{[['all','전체'],['SB','승빈'],['SJ','승준']].map(([v,t])=><button key={v} className={childFilter===v?'chosen':''} onClick={()=>setChildFilter(v)}>{t}</button>)}</div>}
     {view==='schedules'?<section className="section">
       <div className="heading"><div><div className="eyebrow">RECURRING SCHEDULES</div><h2>일정 관리</h2></div><button className="primary add-button" onClick={()=>setEditor(editor===false?null:false)}>{editor===false?'닫기':'+ 일정 등록'}</button></div>
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
       {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
-      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>성장 통계</h2></div><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div>
-      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><span>{periodLabel} · {childFilter==='all'?'두 아이':childLabel(childFilter)}</span></div>
+      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div className="heading-actions"><button type="button" className="quiet" onClick={copyMonthlyReviewData}>월간 분석 자료 복사</button><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
+      <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><div className="filter-tabs stats-child-tabs">{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>{setStatsChildId(v);setStatsNotice('')}}>{t}</button>)}</div><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
+      {statsNotice&&<p className="success">{statsNotice}</p>}
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
         <div className="stats-summary-grid">
           <article className="stats-summary-card stats-rate"><span>일정 완료율</span><strong>{completionRate}%</strong><small>{completedCount} / {selectedOccurrences.length}건 완료</small><div className="stats-progress"><i style={{width:completionRate+'%'}}/></div></article>
