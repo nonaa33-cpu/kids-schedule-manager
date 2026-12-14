@@ -22,6 +22,7 @@ const today=()=>localDateString();
 const blank=()=>({child_id:'',subject:'',activity_name:'',default_weekdays:[],default_time:'',default_content:'',start_date:today(),end_date:''});
 const pad=n=>String(n).padStart(2,'0');
 function addDays(iso,amount){const d=new Date(`${iso}T00:00:00.000Z`);d.setUTCDate(d.getUTCDate()+amount);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}
+function subtractMonths(iso,months){const [year,month,day]=iso.split('-').map(Number);const target=new Date(Date.UTC(year,month-1-months,1));const last=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();target.setUTCDate(Math.min(day,last));return target.toISOString().slice(0,10)}
 function mondayOf(iso){const d=new Date(`${iso}T00:00:00.000Z`);return addDays(iso,1-((d.getUTCDay()||7)))}
 function weekLabel(iso){return `${iso} 주간`}
 
@@ -239,7 +240,7 @@ function RewardsAdmin({children,userId}){
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [modalOpen,setModalOpen]=useState(false),[imageFile,setImageFile]=useState(null),[imagePreview,setImagePreview]=useState('');
   const [form,setForm]=useState(()=>({title:'',description:'',starts_on:today(),ends_on:addDays(today(),30),child_scope:['SB','SJ'],condition_type:'completed_schedules',condition_value:'5',subject:'',reward_type:'badge',reward_name:'',reward_description:'',grant_mode:'auto'}));
-  const historyStart=(()=>{const date=new Date(`${today()}T00:00:00.000Z`);date.setUTCMonth(date.getUTCMonth()-3);return date.toISOString().slice(0,10)})();
+  const historyStart=subtractMonths(today(),3);
   async function load(){
     setLoading(true);setError('');
     const [e,w,a,h]=await Promise.all([
