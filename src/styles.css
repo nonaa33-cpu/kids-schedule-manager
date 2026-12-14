@@ -493,3 +493,71 @@ body:has(.page),body:has(.auth){
     box-sizing:border-box;
   }
 }
+
+
+/* ---------- 부모용 성장 통계 ---------- */
+.parent-main-tabs{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+  margin:0 0 18px;padding:5px;background:#efebf8;border:1px solid #e3ddf0;border-radius:16px;
+}
+.parent-main-tabs button{
+  min-height:46px;border:0;border-radius:12px;background:transparent;
+  color:#74698f;font-size:14px;font-weight:700;
+}
+.parent-main-tabs button.active{
+  background:#fff;color:#58419f;box-shadow:0 2px 8px rgba(80,60,140,.12);
+}
+.stats-section{display:grid;gap:16px}
+.stats-section>.heading{margin-bottom:0}
+.stats-refresh{font-weight:700}
+.stats-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stats-toolbar>span{font-size:12px;color:#8f93ab;font-weight:600}
+.stats-period-tabs{margin:0}
+.stats-period-tabs button{min-width:70px}
+.stats-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats-summary-card{
+  min-width:0;padding:17px;background:#fff;border:1px solid #ece8f3;border-radius:17px;
+  box-shadow:0 3px 12px rgba(70,60,120,.035);
+}
+.stats-summary-card>span{display:block;color:#77758f;font-size:12px;font-weight:700}
+.stats-summary-card>strong{display:block;margin:9px 0 4px;color:#383c5a;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats-summary-card>strong small{margin-left:3px;font-size:13px;font-weight:600}
+.stats-summary-card>small{display:block;color:#9695a9;font-size:11px;line-height:1.5}
+.stats-summary-card.stats-rate{background:linear-gradient(135deg,#f4f0ff,#f0faf4);border-color:#e4def3}
+.stats-summary-card.stats-rate>strong{color:#58419f}
+.stats-progress{height:7px;margin-top:12px;overflow:hidden;border-radius:99px;background:#e5dfef}
+.stats-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a18ae9,#83cfa8)}
+.stats-panel{min-width:0;padding:19px;background:rgba(255,255,255,.78);border:1px solid #ece8f3;border-radius:19px}
+.stats-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.stats-panel-heading h3{margin:0;color:#383c5a;font-family:'Jua','Noto Sans KR',sans-serif;font-size:20px;font-weight:400}
+.stats-panel-heading p{margin:5px 0 0;color:#8f93ab;font-size:11px;line-height:1.6}
+.stats-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats-status-grid>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 8px;padding:12px;background:#fbfaff;border-radius:12px;color:#77758f;font-size:12px}
+.stats-status-grid strong{grid-column:2;color:#383c5a;font-size:19px;font-variant-numeric:tabular-nums}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#b8b2ca}
+.status-dot.done{background:#75bd91}.status-dot.pending{background:#a18ae9}.status-dot.postponed{background:#e9ad82}.status-dot.skipped{background:#b7aebe}
+.stats-table-wrap{width:100%;overflow-x:auto}
+.stats-table{width:100%;border-collapse:collapse;min-width:440px;font-size:12px;text-align:right}
+.stats-table th,.stats-table td{padding:11px 10px;border-bottom:1px solid #f0edf5;white-space:nowrap}
+.stats-table thead th{color:#8f93ab;font-size:11px;font-weight:700}
+.stats-table thead th:first-child,.stats-table tbody th,.stats-table tfoot th{text-align:left}
+.stats-table tbody th{color:#555a78;font-weight:700}
+.stats-table td{color:#666a86;font-variant-numeric:tabular-nums}
+.stats-table tfoot th,.stats-table tfoot td{border-bottom:0;color:#58419f;font-weight:800}
+.stats-section .empty{margin:0;background:#fbfaff;border-color:#e5def1;color:#8f93ab}
+.stats-section .error{margin:0;padding:12px 14px;border-radius:12px;background:#fff0ee;color:#a63d36;font-size:13px}
+@media(max-width:760px){
+  .stats-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats-panel{padding:15px}
+}
+@media(max-width:560px){
+  .parent-main-tabs{margin-bottom:14px}
+  .parent-main-tabs button{min-height:44px;font-size:13px}
+  .stats-toolbar{align-items:flex-start;flex-direction:column;gap:8px}
+  .stats-period-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats-period-tabs button{padding:8px 6px}
+  .stats-summary-card{padding:14px}
+  .stats-summary-card>strong{font-size:27px}
+  .stats-status-grid>div{padding:10px}
+}
