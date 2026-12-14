@@ -77,10 +77,10 @@ body:has(.child-page){
 
 /* ---------- 머리말 ---------- */
 .child-page .child-brand{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 16px;margin:0 0 22px;padding:0}
-.child-page .brand-tagline{grid-column:1/-1;width:max-content;margin:0;padding:5px 12px;border-radius:999px;background:var(--sun-tint);color:var(--sun-deep);font-size:12px;font-weight:700;letter-spacing:0}
+.child-page .brand-tagline{grid-column:1/-1;width:max-content;margin:0;padding:7px 15px;border-radius:999px;background:var(--sun-tint);color:var(--sun-deep);font-size:15px;font-weight:700;letter-spacing:0}
 .child-page .brand-tagline::before{display:none}
-.child-page .child-brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(30px,4.2vw,42px);line-height:1.2;letter-spacing:-.02em;color:var(--ink)}
-.child-page .child-top-actions{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:13px;font-weight:600;white-space:nowrap}
+.child-page .child-brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(36px,5.2vw,54px);line-height:1.2;letter-spacing:-.025em;color:var(--ink)}
+.child-page .child-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--ink-soft);font-size:13px;font-weight:600;white-space:nowrap}
 .child-page .child-top-actions .quiet{min-height:42px;padding:0 16px;border:2px solid var(--line);border-radius:999px;background:#fff;color:var(--ink-soft);font-size:13px;font-weight:700;box-shadow:none}
 
 /* ---------- 아이 선택 (칩) ---------- */
@@ -102,6 +102,9 @@ body:has(.child-page){
 /* ---------- 카드 ---------- */
 .child-page .child-card{margin:0 0 18px;padding:clamp(18px,2.6vw,28px);background:#fffefc;border:1px solid var(--line);border-radius:24px;box-shadow:0 10px 30px rgba(70,60,120,.06)}
 .child-page .child-section-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:0 0 18px}
+.child-page .child-section-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.child-page .child-section-meta .today-date{padding:7px 13px;border-radius:999px;background:var(--violet-tint);color:var(--violet-deep);font-size:14px;font-weight:800;white-space:nowrap}
+.child-page .child-section-meta>span:last-child{padding:6px 12px;border-radius:999px;background:var(--sun-tint);color:var(--sun-deep);font-size:12px;font-weight:700;white-space:nowrap}
 .child-page .child-section-title h2{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,2.6vw,26px);letter-spacing:-.01em;color:var(--ink)}
 .child-page .child-section-title>span{padding:6px 12px;border-radius:999px;background:var(--violet-tint);color:var(--violet-deep);font-size:12px;font-weight:700;white-space:nowrap}
 
@@ -192,7 +195,7 @@ body:has(.child-page){
 @media(max-width:560px){
   .child-page{width:calc(100% - 24px);padding-top:18px}
   .child-page .child-brand{grid-template-columns:1fr}
-  .child-page .child-brand h1{font-size:30px}
+  .child-page .child-brand h1{font-size:36px}
   .child-page .child-tabs-children button{min-height:44px;padding:0 18px;font-size:15px}
   .child-page .child-tabs-sections{gap:3px;padding:4px;border-radius:16px}
   .child-page .child-tabs-sections button{min-height:48px;font-size:13.5px;border-radius:12px}
@@ -215,7 +218,7 @@ body:has(.child-page){
 @media(orientation:landscape) and (max-height:600px){
   .child-page{padding-top:14px;padding-bottom:24px}
   .child-page .child-brand{margin-bottom:12px}
-  .child-page .child-brand h1{font-size:28px}
+  .child-page .child-brand h1{font-size:34px}
   .child-page .child-card{padding:16px}
   .child-page .child-task{padding:14px}
   .child-page .child-task-actions{margin-top:12px}
