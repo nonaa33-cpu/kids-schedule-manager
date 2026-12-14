@@ -215,7 +215,7 @@ function Dashboard({session}){
   async function fetchAllRows(table,columns,orderColumn){
     const rows=[];let from=0;
     while(true){
-      const{data,error}=await supabase.from(table).select(columns).order(orderColumn,{ascending:true}).range(from,from+999);
+      const{data,error}=await supabase.from(table).select(columns).order(orderColumn,{ascending:true}).order('id',{ascending:true}).range(from,from+999);
       if(error)throw error;
       rows.push(...(data||[]));
       if(!data||data.length<1000)break;
@@ -308,7 +308,7 @@ function Dashboard({session}){
         </div>
         <div className="stats-panel">
           <div className="stats-panel-heading"><div><h3>{statsPeriod==='week'?'요일별':statsPeriod==='month'?'주별':'월별'} 일정 추이</h3><p>각 기간에 예정일이 도래한 일정과 완료한 일정입니다.</p></div></div>
-          {trendData.some(d=>d.total>0)?<Chart content={{chartType:'bar',xKey:'period',series:[{dataKey:'total',label:'도래한 일정',valueSuffix:'건'},{dataKey:'completed',label:'완료',valueSuffix:'건'}],data:trendData}}/>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
+          {trendData.some(d=>d.total>0)?<Chart content={{chartType:'bar',xKey:'period',series:[{dataKey:'total',label:'도래한 일정'},{dataKey:'completed',label:'완료'}],valueSuffix:'건',data:trendData}}/>:<p className="empty">선택한 기간에 도래한 일정이 없습니다.</p>}
         </div>
         <div className="stats-panel">
           <div className="stats-panel-heading"><div><h3>과목별 학습 현황</h3><p>일정은 도래한 횟수, 배움노트는 작성 건수 기준입니다.</p></div></div>
@@ -317,7 +317,7 @@ function Dashboard({session}){
       </>}
     </section>}
     {editor!==null&&<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setEditor(null)}}><section className="admin-modal" role="dialog" aria-modal="true" aria-label={editor?'반복 일정 수정':'반복 일정 등록'}><Editor key={editor?.id||'new'} children={children} initial={editor||null} onCancel={()=>setEditor(null)} onSaved={saved}/></section></div>}
-    {details&&(()=>{const selected=schedules.find(x=>x.id===details);return selected?<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetails(null)}}><section className="admin-modal admin-details-modal" role="dialog" aria-modal="true" aria-label="주별·날짜별 일정 관리"><ScheduleDetails schedule={selected} onClose={()=>setDetails(null)} onChanged={()=>load()}/></section></div>:null})()}
+    {details&&(()=>{const selected=schedules.find(x=>x.id===details);return selected?<div className="admin-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetails(null)}}><section className="admin-modal admin-details-modal" role="dialog" aria-modal="true" aria-label="주별·날짜별 일정 관리"><ScheduleDetails schedule={selected} onClose={()=>setDetails(null)} onChanged={()=>{setStatsLoaded(false);load()}}/></section></div>:null})()}
     <footer>날짜별 일정은 현재 주와 다음 3주까지 자동으로 준비됩니다. 완료·연기·개별 수정 기록은 반복 규칙 변경으로 덮어쓰지 않습니다.</footer>
   </main>
 }
