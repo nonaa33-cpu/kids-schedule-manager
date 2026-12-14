@@ -471,3 +471,25 @@ body:has(.page),body:has(.auth){
     justify-content:flex-end;margin:0;width:100%
   }
 }
+
+
+/* 모바일 부모 로그인 화면 중앙 정렬 보정 */
+@media(max-width:650px){
+  .auth{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:100vh;
+    min-height:100svh;
+    padding:24px 16px;
+    box-sizing:border-box;
+  }
+  .auth .login-card{
+    flex:0 1 440px;
+    width:100%;
+    max-width:440px;
+    margin:0 auto;
+    box-sizing:border-box;
+  }
+}
