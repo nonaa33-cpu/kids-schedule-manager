@@ -87,6 +87,10 @@ export async function syncScheduleOccurrences(client,schedules){
           updateRows.push({id:row.id,scheduled_time:next.scheduled_time,scheduled_content:next.scheduled_content});
         }
       }
+    }else if(row.original_date>=today&&row.status==='cancelled'&&isDesired){
+      // A paused schedule's future rows are cancelled; restore them when the schedule resumes.
+      const next=desired.get(key);
+      updateRows.push({id:row.id,status:'scheduled',scheduled_time:next.scheduled_time,scheduled_content:next.scheduled_content});
     }
   }
 
@@ -96,7 +100,7 @@ export async function syncScheduleOccurrences(client,schedules){
   }
   for(const row of updateRows){
     const {error}=await client.from('schedule_occurrences')
-      .update({scheduled_time:row.scheduled_time,scheduled_content:row.scheduled_content})
+      .update({status:row.status||'scheduled',scheduled_time:row.scheduled_time,scheduled_content:row.scheduled_content})
       .eq('id',row.id);
     if(error)throw error;
   }
