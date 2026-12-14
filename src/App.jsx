@@ -168,7 +168,7 @@ function ChildApp(){
           <div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':todayCompleted===0?'오늘의 첫 일정을 시작해 볼까요?':todayCompleted===todayTotal?'와! 오늘 할 일을 모두 해냈어요!':'좋아요! 하나씩 해내고 있어요. 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div>
         </div>
         {activeItems.length===0&&completedItems.length===0&&<p className="empty">오늘은 할 일이 없어요!</p>}
-        {activeItems.length===0&&completedItems.length>0&&<p className="child-all-done-message">오늘 할 일을 모두 마쳤어요! 아래에서 완료한 일정을 확인해 보세요.</p>}
+        {activeItems.length===0&&completedItems.length>0&&<p className="empty">오늘 할 일을 모두 마쳤어요! 아래에서 완료한 일정을 확인해 보세요.</p>}
         {activeItems.map(item=>(
           <article className="child-task" key={item.id}>
             <div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div>
