@@ -580,3 +580,17 @@ body:has(.page),body:has(.auth){
   .stats-trend-bars{height:112px}
   .stats-trend-column>span{font-size:9px}
 }
+
+
+/* ---------- 월간 학습 요약 ---------- */
+.stats-period-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.monthly-review-list{display:grid;gap:14px}
+.monthly-review-card{padding:22px;background:rgba(255,255,255,.9);border:1px solid #ece8f3;border-radius:19px;box-shadow:0 4px 16px rgba(70,60,120,.04)}
+.monthly-review-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#9692ad;font-size:10px;font-weight:700;letter-spacing:.08em}
+.monthly-review-meta time{font-size:11px;letter-spacing:0}
+.monthly-review-card h3{margin:15px 0 8px;color:#58419f;font-family:'Jua','Noto Sans KR',sans-serif;font-size:clamp(22px,3vw,27px);font-weight:400;line-height:1.35}
+.monthly-review-card h4{margin:0 0 14px;color:#383c5a;font-size:15px;font-weight:800}
+.monthly-review-card p{margin:0 0 11px;color:#5f627d;font-size:13px;line-height:1.9;word-break:keep-all}
+.monthly-review-card p:last-child{margin-bottom:0}
+.monthly-review-card .review-number{color:#b77b55;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.stats-period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.stats-period-tabs button{min-width:0;padding:8px 5px;font-size:12px}.monthly-review-card{padding:17px}.monthly-review-card p{font-size:12.5px;line-height:1.85}}
