@@ -312,7 +312,7 @@ function Dashboard({session}){
       const subjectSentence=best.length&&worst.length?(maxRate===minRate?'과목별 완료율은 큰 차이 없이 전반적으로 고른 모습을 보여주었습니다.':'가장 높은 완료율을 보인 과목은 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)이고, 상대적으로 낮은 과목은 '+worst.map(x=>x.subject).join('·')+'('+minRate+'%)입니다.'):best.length?'특히 '+best.map(x=>x.subject).join('·')+'('+maxRate+'%)에서 좋은 이행 모습을 보여주었습니다.':rows.length?'이번 달은 과목별 일정을 비교하기에는 기록이 충분하지 않습니다.':'';
       const noteSentence=monthNotes.length===0?'이번 달에는 배움노트 기록이 없습니다.':'이번 달 배움노트는 총 '+monthNotes.length+'건으로, '+(topNotes.length?'특히 '+topNotes.map(x=>x.subject).join('과 ')+' 관련 기록이 가장 많았습니다.':'여러 과목에 걸쳐 배움의 흔적을 남겼습니다.');
       const closing=rate!==null&&rate<70?'다음 달에는 실천할 수 있는 학습 계획부터 차근차근 살펴보면 좋겠습니다.':change!==null&&change>0?'이번 달의 긍정적인 변화를 다음 달에도 이어가면 좋겠습니다.':topNotes.length?'배움노트에 생각과 경험을 계속 기록하며 학습의 깊이를 더해가면 좋겠습니다.':'지금의 학습 흐름을 이어가며 다음 달에도 새로운 배움에 도전하면 좋겠습니다.';
-      return {month,rate,done,total:rows.length,change,title,rateSentence,changeSentence,subjectSentence,noteSentence,closing,isCurrentMonth:month===currentMonth};
+      return {month,rate,done,total:rows.length,change,title,rateSentence,changeSentence,subjectSentence,noteSentence,closing,isCurrentMonth:month===currentMonth,bestSubjects:best.map(x=>x.subject),worstSubjects:worst.map(x=>x.subject),maxRate,minRate,topNoteSubjects:topNotes.map(x=>x.subject),noteCount:monthNotes.length};
     });
   })();
   const trendMax=Math.max(1,...trendData.map(d=>d.total));
@@ -340,9 +340,9 @@ function Dashboard({session}){
             <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월{review.isCurrentMonth?' · 진행 중':''}</time></div>
             <h3>{review.title}</h3>
             <h4>{childLabel(statsChildId)}의 {Number(review.month.slice(5))}월</h4>
-            <p>이번 달 {childLabel(statsChildId)}이는 {review.rate===null?'기록된 일정이 없습니다.':<>계획한 일정의 <strong className="review-number">{review.rate}%</strong>를 완료했습니다. {review.rateSentence}</>} {review.changeSentence}</p>
-            {review.subjectSentence&&<p>{review.subjectSentence}</p>}
-            <p>{review.noteSentence} {review.closing}</p>
+            <p>이번 달 {childLabel(statsChildId)}이는 {review.rate===null?'기록된 일정이 없습니다.':<>계획한 일정의 <strong className="review-number">{review.rate}%</strong>를 완료했습니다. {review.rateSentence}</>} {review.change!==null?<>지난달보다 <strong className={review.change>=0?'review-change positive':'review-change negative'}>{Math.abs(review.change).toFixed(1)}%</strong> {review.change>0?'상승해 조금씩 나아지는 모습을 보여주었습니다.':review.change<0?'하락했습니다.':'변화 없이 비슷한 수준을 유지했습니다.'}</>:review.changeSentence}</p>
+            {review.subjectSentence&&<p>{review.maxRate===review.minRate?<>과목별 완료율은 <strong className="review-subject">{review.bestSubjects.join('·')}</strong>을 포함해 큰 차이 없이 고른 모습을 보여주었습니다.</>:review.bestSubjects.length&&review.worstSubjects.length?<>가장 높은 완료율을 보인 과목은 <strong className="review-subject">{review.bestSubjects.join('·')}({review.maxRate}%)</strong>이고, 상대적으로 낮은 과목은 <strong className="review-subject-alt">{review.worstSubjects.join('·')}({review.minRate}%)</strong>입니다.</>:<>특히 <strong className="review-subject">{review.bestSubjects.join('·')}({review.maxRate}%)</strong>에서 좋은 이행 모습을 보여주었습니다.</>}</p>}
+            <p>{review.noteCount===0?'이번 달에는 배움노트 기록이 없습니다.':<>이번 달 배움노트는 총 <strong className="review-note-count">{review.noteCount}건</strong>으로, 특히 <strong className="review-subject">{review.topNoteSubjects.join('·')}</strong> 관련 기록이 가장 많았습니다.</>} {review.closing}</p>
           </article>)}
         </div>:<>
         <div className="stats-summary-grid">
