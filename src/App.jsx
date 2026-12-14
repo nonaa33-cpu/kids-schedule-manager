@@ -148,7 +148,7 @@ function ChildApp(){
  const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
  return <main className="child-page">
-  <header className="child-brand"><h1>내가 만드는 하루</h1><div className="child-top-actions"><button type="button" className="quiet" onClick={()=>loadChild(childId)}>새로고침</button></div></header>
+  <header className="child-brand"><div className="child-brand-title"><p className="child-brand-subtitle">조금씩, 꾸준히</p><h1>내가 만드는 하루 <span aria-hidden="true">✨</span></h1></div><div className="child-top-actions"><button type="button" className="quiet" onClick={()=>loadChild(childId)}>새로고침</button></div></header>
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
    <nav className="child-tabs child-tabs-children" aria-label="아이 선택">{children.map(c=><button type="button" key={c.id} className={childId===c.id?'active':''} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}>{c.display_name}</button>)}</nav>
    <nav className="child-tabs child-tabs-sections" aria-label="화면 선택">
@@ -164,11 +164,11 @@ function ChildApp(){
         </div>
         <div className="child-progress" aria-label={todayTotal?'오늘 일정 '+todayTotal+'개 중 '+todayCompleted+'개 완료, '+progressPercent+'% 달성':'오늘 예정된 일정이 없습니다'}>
           <div className="child-progress-heading"><b>오늘의 달성도</b><strong>{todayTotal?todayCompleted+' / '+todayTotal:'일정 없음'}</strong></div>
-          <div className="child-progress-track"><div className="child-progress-fill" style={{width:progressPercent+'%'}}></div><span className={'child-progress-mascot '+(progressPercent===100&&todayTotal?'celebrated':'')} style={{left:progressPercent+'%'}} aria-hidden="true">{todayTotal&&progressPercent===100?'🥳🐥':'🐣'}</span></div>
-          <div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':progressPercent===100?'와! 오늘 할 일을 모두 해냈어요! 🎉':'조금씩 해내고 있어요! 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div>
+          <div className="child-progress-track"><div className="child-progress-fill" style={{width:progressPercent+'%'}}></div><span className={'child-progress-mascot '+(todayTotal>0&&todayCompleted===todayTotal?'celebrated':'')} style={{left:progressPercent+'%'}} aria-hidden="true">{todayTotal===0||todayCompleted===0?'🥚':todayCompleted===todayTotal?'🐥':'🐣'}</span></div>
+          <div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':todayCompleted===0?'오늘의 첫 일정을 시작해 볼까요?':todayCompleted===todayTotal?'와! 오늘 할 일을 모두 해냈어요!':'좋아요! 하나씩 해내고 있어요. 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div>
         </div>
         {activeItems.length===0&&completedItems.length===0&&<p className="empty">오늘은 할 일이 없어요!</p>}
-        {activeItems.length===0&&completedItems.length>0&&<p className="empty">진행 중인 일정이 없어요.</p>}
+        {activeItems.length===0&&completedItems.length>0&&<p className="child-all-done-message">오늘 할 일을 모두 마쳤어요! 아래에서 완료한 일정을 확인해 보세요.</p>}
         {activeItems.map(item=>(
           <article className="child-task" key={item.id}>
             <div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div>
