@@ -40,6 +40,129 @@ const randomToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return hex(bytes);
 };
+const pointsForRate = (rate: number) => {
+  if (rate <= 0) return 0;
+  if (rate <= 40) return 3;
+  if (rate <= 60) return 5;
+  if (rate <= 80) return 7;
+  if (rate < 100) return 9;
+  return 10;
+};
+
+const seoulDate = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${map.year}-${map.month}-${map.day}`;
+};
+
+const addDateDays = (iso: string, days: number) => {
+  const date = new Date(`${iso}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+async function evaluateRewardEvents(admin: any, userId: string, childId: string) {
+  const today = seoulDate();
+  const { data: events, error } = await admin.from("reward_events").select("*")
+    .eq("user_id", userId).eq("is_active", true).eq("grant_mode", "auto")
+    .lte("starts_on", today).gte("ends_on", today).contains("child_scope", [childId]);
+  if (error || !events?.length) return;
+
+  for (const event of events) {
+    let progress = 0;
+    if (event.condition_type === "completed_schedules") {
+      let query = admin.from("schedule_occurrences")
+        .select("id,schedule:schedules(subject)")
+        .eq("user_id", userId).eq("child_id", childId).eq("status", "completed")
+        .gte("scheduled_date", event.starts_on).lte("scheduled_date", event.ends_on);
+      const { data } = await query;
+      progress = (data ?? []).filter((row: any) => {
+        const schedule = Array.isArray(row.schedule) ? row.schedule[0] : row.schedule;
+        return !event.subject || schedule?.subject === event.subject;
+      }).length;
+    } else if (event.condition_type === "learning_notes") {
+      let query = admin.from("learning_notes").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("child_id", childId)
+        .gte("record_date", event.starts_on).lte("record_date", event.ends_on);
+      if (event.subject) query = query.eq("subject", event.subject);
+      const { count } = await query;
+      progress = count ?? 0;
+    } else if (event.condition_type === "consecutive_days") {
+      const { data } = await admin.from("schedule_occurrences").select("scheduled_date")
+        .eq("user_id", userId).eq("child_id", childId).eq("status", "completed")
+        .gte("scheduled_date", event.starts_on).lte("scheduled_date", event.ends_on)
+        .order("scheduled_date");
+      const days = [...new Set((data ?? []).map((row: any) => row.scheduled_date))] as string[];
+      let run = 0;
+      let best = 0;
+      let previous = "";
+      for (const day of days) {
+        run = previous && addDateDays(previous, 1) === day ? run + 1 : 1;
+        best = Math.max(best, run);
+        previous = day;
+      }
+      progress = best;
+    }
+    if (progress < Number(event.condition_value)) continue;
+
+    const { error: awardError } = await admin.from("reward_event_awards").upsert({
+      user_id: userId,
+      child_id: childId,
+      event_id: event.id,
+      reward_type: event.reward_type,
+      reward_name: event.reward_name,
+      reward_emoji: event.reward_emoji,
+      reward_description: event.reward_description,
+    }, { onConflict: "event_id,child_id", ignoreDuplicates: true });
+    if (awardError) console.error("event reward award failed:", awardError.message);
+  }
+}
+
+async function settleDailyReward(
+  admin: any,
+  userId: string,
+  childId: string,
+  rewardDate: string,
+  force = false,
+) {
+  const { data: rows, error } = await admin.from("schedule_occurrences")
+    .select("id,status").eq("user_id", userId).eq("child_id", childId)
+    .eq("scheduled_date", rewardDate).neq("status", "cancelled");
+  if (error || !rows?.length) return null;
+  if (!force && rows.some((row: any) => row.status === "scheduled")) return null;
+
+  const total = rows.length;
+  const completed = rows.filter((row: any) => row.status === "completed").length;
+  const rate = total ? (completed / total) * 100 : 0;
+  const points = pointsForRate(rate);
+  const { data, error: awardError } = await admin.rpc("apply_daily_reward", {
+    p_user_id: userId,
+    p_child_id: childId,
+    p_reward_date: rewardDate,
+    p_completion_rate: rate,
+    p_completed_count: completed,
+    p_total_count: total,
+    p_points: points,
+  });
+  if (awardError) {
+    console.error("daily reward settlement failed:", awardError.message);
+    return null;
+  }
+  const result = Array.isArray(data) ? data[0] : data;
+  return result ?? null;
+}
+
+async function settlePastDays(admin: any, userId: string, childId: string, today: string) {
+  const { data, error } = await admin.from("schedule_occurrences").select("scheduled_date")
+    .eq("user_id", userId).eq("child_id", childId).lt("scheduled_date", today)
+    .neq("status", "cancelled").order("scheduled_date");
+  if (error || !data?.length) return;
+  const dates = [...new Set(data.map((row: any) => row.scheduled_date))] as string[];
+  for (const date of dates) await settleDailyReward(admin, userId, childId, date, true);
+}
+
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -123,7 +246,18 @@ Deno.serve(async (req: Request) => {
     if (!child) return json({ error: "아이 정보를 확인할 수 없습니다." }, 403);
     const userId = publicOwnerId;
 
+    if (action === "child_rewards") {
+      const [{ data: wallet }, { data: awards, error: awardsError }] = await Promise.all([
+        admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
+        admin.from("reward_event_awards").select("id,awarded_at,reward_type,reward_name,reward_emoji,reward_description,event:reward_events(title)")
+          .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
+      ]);
+      if (awardsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [] });
+    }
+
     if (action === "child_today") {
+      await settlePastDays(admin, userId, childId, seoulDate());
       const date = String(body.date ?? "");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: "날짜 형식이 올바르지 않습니다." }, 400);
       const { data, error } = await admin.from("schedule_occurrences")
@@ -153,6 +287,12 @@ Deno.serve(async (req: Request) => {
         .select("id,status").maybeSingle();
       if (error) return json({ error: "일정 상태를 변경하지 못했습니다." }, 400);
       if (!data) return json({ error: "변경할 수 있는 일정을 찾지 못했습니다." }, 404);
+      const { data: occurrence } = await admin.from("schedule_occurrences").select("scheduled_date")
+        .eq("id", occurrenceId).eq("user_id", userId).eq("child_id", childId).maybeSingle();
+      if (occurrence?.scheduled_date) {
+        await settleDailyReward(admin, userId, childId, occurrence.scheduled_date, false);
+      }
+      await evaluateRewardEvents(admin, userId, childId);
       return json({ occurrence: data });
     }
 
@@ -177,6 +317,7 @@ Deno.serve(async (req: Request) => {
         content,
       }).select("id,record_date,subject,title,content,created_at").single();
       if (error) return json({ error: "배움 노트를 저장하지 못했습니다." }, 400);
+      await evaluateRewardEvents(admin, userId, childId);
       return json({ note: data });
     }
 
@@ -190,6 +331,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("learning_notes").update({ subject, title, content }).eq("id", noteId).eq("user_id", userId).eq("child_id", childId).select("id,record_date,subject,title,content,created_at").maybeSingle();
       if (error) return json({ error: "배움 노트를 수정하지 못했습니다." }, 400);
       if (!data) return json({ error: "수정할 배움 노트를 찾지 못했습니다." }, 404);
+      await evaluateRewardEvents(admin, userId, childId);
       return json({ note: data });
     }
     if (action === "child_delete_note") {
