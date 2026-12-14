@@ -77,7 +77,7 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
   if (error || !events?.length) return;
 
   for (const event of events) {
-    const createdDate = String(event.created_at).slice(0, 10);
+    const createdDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(event.created_at));
     let progress = 0;
     if (event.condition_type === "completed_schedules") {
       let query = admin.from("schedule_occurrences")
