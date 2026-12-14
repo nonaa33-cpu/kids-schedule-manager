@@ -49,7 +49,10 @@
 .child-note p{margin-bottom:0}
 @media(max-width:560px){.child-week-item{grid-template-columns:1fr auto}.child-week-date{grid-column:1/-1;display:flex;gap:9px;align-items:center}.child-week-main{min-width:0}.child-tabs{gap:6px}.child-tabs button{padding:11px 5px;font-size:12px}}
 
-.picker-label{cursor:pointer}.picker-label input{cursor:pointer;min-height:42px}.picker-label input::-webkit-calendar-picker-indicator{cursor:pointer;opa/* =====================================================================
+.picker-label{cursor:pointer}.picker-label input{cursor:pointer;min-height:42px}.picker-label input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.8}
+
+
+/* =====================================================================
    내가 만드는 하루 · 아이 모드 디자인 (정리본)
    ===================================================================== */
 
