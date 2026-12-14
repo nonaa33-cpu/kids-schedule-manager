@@ -105,6 +105,18 @@ body:has(.child-page){
 .child-page .child-section-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .child-page .child-section-meta .today-date{padding:7px 13px;border-radius:999px;background:var(--violet-tint);color:var(--violet-deep);font-size:14px;font-weight:800;white-space:nowrap}
 .child-page .child-section-meta>span:last-child{padding:6px 12px;border-radius:999px;background:var(--sun-tint);color:var(--sun-deep);font-size:12px;font-weight:700;white-space:nowrap}
+
+/* ---------- 오늘의 달성도 ---------- */
+.child-page .child-progress{margin:0 0 4px;padding:16px 18px 18px;background:linear-gradient(120deg,#f5f0ff 0%,#eff9f3 100%);border:1px solid #e6def5;border-radius:20px}
+.child-page .child-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--ink)}
+.child-page .child-progress-heading b{font-family:var(--display);font-size:19px;font-weight:400}
+.child-page .child-progress-heading strong{color:var(--violet-deep);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.child-page .child-progress-track{position:relative;height:16px;margin:0 15px 0 0;border-radius:999px;background:#e5dfef;box-shadow:inset 0 2px 4px rgba(65,48,100,.08)}
+.child-page .child-progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#a18ae9 0%,#83cfa8 100%);transition:width .45s ease}
+.child-page .child-progress-mascot{position:absolute;top:50%;z-index:1;display:block;font-size:30px;line-height:1;transform:translate(-50%,-58%);filter:drop-shadow(0 2px 2px rgba(64,48,92,.14));transition:left .45s ease,transform .2s}
+.child-page .child-progress-mascot.celebrated{font-size:34px;transform:translate(-50%,-62%) scale(1.08)}
+.child-page .child-progress-caption{margin-top:15px;color:var(--ink-soft);font-size:13px;font-weight:600;line-height:1.5}
+
 .child-page .child-section-title h2{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,2.6vw,26px);letter-spacing:-.01em;color:var(--ink)}
 .child-page .child-section-title>span{padding:6px 12px;border-radius:999px;background:var(--violet-tint);color:var(--violet-deep);font-size:12px;font-weight:700;white-space:nowrap}
 
@@ -200,6 +212,10 @@ body:has(.child-page){
   .child-page .child-tabs-sections{gap:3px;padding:4px;border-radius:16px}
   .child-page .child-tabs-sections button{min-height:48px;font-size:13.5px;border-radius:12px}
   .child-page .child-card{padding:16px;border-radius:20px}
+  .child-page .child-progress{padding:14px 14px 16px;border-radius:18px}
+  .child-page .child-progress-heading b{font-size:18px}
+  .child-page .child-progress-caption{font-size:12px}
+
   .child-page .child-task{padding:16px;border-radius:18px}
   .child-page .child-task-actions button{font-size:14px}
   .child-page .child-week-item{grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:11px 12px}
