@@ -213,3 +213,32 @@
     grid-column:1/-1;
   }
 }
+
+
+/* Clarify secondary actions and keep task cards separated in a vertical list */
+.child-task-actions .quiet{
+  background:#eef0ed;
+  border:1px solid #e1e4df;
+  color:#596057;
+}
+.child-task-actions .text-button{
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  color:#888d83;
+}
+.child-card:has(>.child-task){
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.child-card:has(>.child-task)>.child-section-title,
+.child-card:has(>.child-task)>.empty{
+  grid-column:1/-1;
+}
+@media(min-width:760px){
+  .child-card:has(>.child-task){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+  }
+}
