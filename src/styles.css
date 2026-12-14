@@ -185,3 +185,19 @@
   .child-task-actions{margin-top:10px}
   .child-task-actions button{min-height:42px;padding:9px}
 }
+
+
+/* Keep tablet landscape tabs evenly distributed across the available width */
+@media (orientation:landscape) and (min-width:760px){
+  .child-tabs-children,
+  .child-tabs-sections{
+    display:flex;
+    width:100%;
+    gap:10px;
+  }
+  .child-tabs-children button,
+  .child-tabs-sections button{
+    flex:1 1 0;
+    min-width:0;
+  }
+}
