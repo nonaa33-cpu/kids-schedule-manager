@@ -276,7 +276,10 @@ function Dashboard({session}){
   });
   const periodLabel=statsPeriod==='week'?'이번 주':statsPeriod==='month'?'이번 달':'전체 기간';
   async function copyMonthlyReviewData(){
-    const month=todayDate.slice(0,7);
+    const targetDate=new Date(todayDate+'T00:00:00');
+    targetDate.setDate(1);
+    targetDate.setMonth(targetDate.getMonth()-1);
+    const month=targetDate.getFullYear()+'-'+pad(targetDate.getMonth()+1);
     const previousDate=new Date(month+'-01T00:00:00');
     previousDate.setMonth(previousDate.getMonth()-1);
     const previousMonth=previousDate.getFullYear()+'-'+pad(previousDate.getMonth()+1);
@@ -301,7 +304,7 @@ function Dashboard({session}){
       <div className="filter-tabs">{[['active','진행 중'],['inactive','중지됨'],['all','전체']].map(([v,t])=><button key={v} className={filter===v?'chosen':''} onClick={()=>setFilter(v)}>{t}</button>)}</div>
       {loading?<p className="empty">불러오는 중입니다…</p>:<div className="schedule-list">{shown.map(s=><article className={'schedule '+(s.is_active?'':'inactive')} key={s.id}><span className="child-tag">{childLabel(s.child_id)}</span><div className="schedule-name"><b>{s.activity_name||s.subject}</b>{s.activity_name&&<small>{s.subject}</small>}<small>{(s.default_weekdays||[]).slice().sort((a,b)=>a-b).map(d=>DAYS[d-1]).join(' · ')} · {s.start_date}{s.end_date?' ~ '+s.end_date:''}</small>{s.default_content&&<small className="content-preview">{s.default_content}</small>}</div><span className="time">{s.default_time?.slice(0,5)||'시간 미정'}</span><div className="schedule-actions"><button className="text-button" onClick={()=>{setDetails(null);setEditor(s)}}>수정</button><button className="text-button" onClick={()=>{setEditor(null);setDetails(details===s.id?null:s.id)}}>주별·날짜별 관리</button><button className="text-button" onClick={()=>active(s)}>{s.is_active?'중지':'재개'}</button></div></article>)}{!shown.length&&<p className="empty">{filter==='active'?'진행 중인 반복 일정이 없습니다.':'해당하는 반복 일정이 없습니다.'}</p>}</div>}
     </section>:<section className="section stats-section">
-      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet" onClick={copyMonthlyReviewData} disabled={!statsLoaded||statsLoading}>월간 분석 자료 복사</button><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
+      <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div><div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",justifyContent:"flex-end"}}><button type="button" className="quiet" onClick={copyMonthlyReviewData} disabled={!statsLoaded||statsLoading}>지난달 분석 자료 복사</button><button type="button" className="quiet stats-refresh" onClick={loadStats} disabled={statsLoading}>새로고침</button></div></div>
       <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['week','이번 주'],['month','이번 달'],['all','전체']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><div className="filter-tabs stats-child-tabs" style={{margin:0}}>{[['SB','승빈'],['SJ','승준']].map(([v,t])=><button type="button" key={v} className={statsChildId===v?'chosen':''} onClick={()=>{setStatsChildId(v);setStatsNotice('')}}>{t}</button>)}</div><span>{periodLabel} · {childLabel(statsChildId)}</span></div>
       {statsNotice&&<p className="success">{statsNotice}</p>}
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
