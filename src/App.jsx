@@ -11,6 +11,11 @@ const REWARD_MILESTONES=[
   [2900,'유니콘 꿈꾸미','🦄'],[3200,'바닷속 탐험가','🐙'],[3500,'병아리 챔피언','🐥'],[3800,'나비 여행자','🦋'],
   [4100,'고래 친구','🐳'],[4400,'거북이 모험가','🐢'],[4700,'부엉이 지혜왕','🦉'],[5000,'드래곤 마스터','🐲']
 ];
+const getRewardMilestones=totalPoints=>{
+  const extraCount=Math.max(10,Math.floor(Math.max(0,totalPoints-5000)/300)+10);
+  const extraEmojis=['🐉','🦕','🐬','🦖','🦩','🐝','🦜','🦔','🐿️','🦚'];
+  return [...REWARD_MILESTONES,...Array.from({length:extraCount},(_,i)=>[5300+i*300,'새로운 친구 '+(21+i),extraEmojis[i%extraEmojis.length]])];
+};
 
 const childLabel=id=>({SB:'승빈',SJ:'승준'}[id]||id);
 const today=()=>localDateString();
@@ -212,7 +217,7 @@ function ChildApp(){
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
       <div className="reward-collection-section"><h3>정기 캐릭터</h3><div className="reward-character-grid">
         <article className={'reward-character '+(rewardInfo.total_points>0?'unlocked':'locked')}><span className="reward-character-emoji">🌱</span><b>기본 캐릭터</b><small>{rewardInfo.total_points>0?'획득 완료':'첫 포인트를 모으면 획득'}</small></article>
-        {REWARD_MILESTONES.map(([points,name,emoji])=>{const unlocked=rewardInfo.total_points>=points;return <article className={'reward-character '+(unlocked?'unlocked':'locked')} key={points}><span className="reward-character-emoji">{emoji}</span><b>{name}</b><small>{unlocked?'획득 완료':points.toLocaleString('ko-KR')+'점 필요'}</small></article>})}
+        {getRewardMilestones(rewardInfo.total_points).map(([points,name,emoji])=>{const unlocked=rewardInfo.total_points>=points;return <article className={'reward-character '+(unlocked?'unlocked':'locked')} key={points}><span className="reward-character-emoji">{emoji}</span><b>{name}</b><small>{unlocked?'획득 완료':points.toLocaleString('ko-KR')+'점 필요'}</small></article>})}
       </div></div>
       <div className="reward-collection-section"><h3>이벤트 보상 <span>{rewardInfo.event_awards.length}개</span></h3>
         {rewardInfo.event_awards.length===0?<p className="empty">아직 획득한 이벤트 보상이 없어요. 특별한 도전을 기다려 보세요!</p>:<div className="reward-event-grid">{rewardInfo.event_awards.map(item=><article className="reward-event-item" key={item.id}><span>{item.reward_emoji}</span><div><b>{item.reward_name}</b><small>{item.event?.title||'특별 보상'} · {new Date(item.awarded_at).toLocaleDateString('ko-KR')}</small>{item.reward_description&&<p>{item.reward_description}</p>}</div></article>)}</div>}
