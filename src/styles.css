@@ -774,3 +774,24 @@ body:has(.page),body:has(.auth){
 @media(max-width:560px){
   .child-page .child-tabs-sections button{padding:0 4px;font-size:12px}
 }
+
+/* Reward history, image artwork and modal */
+.reward-history-section{display:grid;gap:12px;padding:17px;background:#fff;border:1px solid #ece8f3;border-radius:17px}
+.reward-history-child{display:grid;gap:8px}.reward-history-child h3{margin:0;color:#555a78;font-size:13px}
+.reward-history-list{display:grid;gap:0;border:1px solid #eeeaf4;border-radius:12px;overflow:hidden}
+.reward-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;background:#fff;border-bottom:1px solid #f0edf5}
+.reward-history-row:last-child{border-bottom:0}.reward-history-row>div{display:grid;gap:3px;min-width:0}
+.reward-history-row b{color:#555a78;font-size:12px}.reward-history-row small{color:#9695a9;font-size:10px}
+.reward-history-row>strong{flex:0 0 auto;color:#6d58bd;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.reward-event-admin-head .reward-event-icon-image{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border-radius:12px;background:#f7f5fb}
+.reward-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(38,35,55,.48);backdrop-filter:blur(4px)}
+.reward-modal{width:min(100%,760px);max-height:min(90vh,900px);overflow:auto;padding:22px;background:#fff;border:1px solid #ece8f3;border-radius:22px;box-shadow:0 20px 70px rgba(35,30,60,.22)}
+.reward-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.reward-modal-heading h2{margin:4px 0 0;color:#383c5a;font-size:22px}.reward-modal .reward-event-form{padding:0;border:0;background:transparent}
+.reward-image-upload{display:grid;gap:10px}.reward-image-preview{display:flex;align-items:center;gap:12px;padding:10px;background:#f8f6fc;border:1px solid #ece8f3;border-radius:12px}
+.reward-image-preview img{width:76px;height:76px;object-fit:contain;border-radius:10px;background:#fff}
+.reward-event-item>img{width:42px;height:42px;flex:0 0 42px;object-fit:contain;border-radius:11px;background:#f7f5fb}
+.reward-event-empty{white-space:normal;line-height:1.8}
+.child-page .child-brand h1{font-size:54px;line-height:1.2;letter-spacing:-.025em}
+.child-page .child-brand-subtitle{font-size:16px;line-height:1.5}
+@media(max-width:560px){.reward-modal{padding:16px;border-radius:18px}.reward-history-section{padding:13px}.child-page .child-brand h1{font-size:36px;line-height:1.2}.child-page .child-brand-subtitle{font-size:15px}}
