@@ -318,3 +318,45 @@ body:has(.child-page){
   flex-wrap:wrap;
   justify-content:flex-end;
 }
+
+
+/* 모바일 부모용 일정 카드: 화면 너비 안에서 2열 정보 + 아래 액션 */
+@media(max-width:650px){
+  .schedule-list{width:100%;min-width:0}
+  .schedule{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:10px 12px;
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    padding:13px;
+  }
+  .schedule>.child-tag{grid-column:1;grid-row:1;justify-self:start}
+  .schedule>.schedule-name{
+    grid-column:2;grid-row:1;
+    width:auto;min-width:0;max-width:100%;
+    overflow-wrap:anywhere;
+  }
+  .schedule>.time{
+    grid-column:1/-1;grid-row:2;
+    margin:0;justify-self:start;
+  }
+  .schedule>.schedule-actions{
+    grid-column:1/-1;grid-row:3;
+    display:flex;flex-wrap:wrap;
+    width:100%;min-width:0;
+    margin:0;gap:6px;
+    justify-content:flex-start;
+  }
+  .schedule>.schedule-actions .text-button{
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .schedule>.details-panel{
+    grid-column:1/-1;
+    width:100%;min-width:0;
+    box-sizing:border-box;
+  }
+}
