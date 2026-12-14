@@ -4,19 +4,6 @@ import {syncScheduleOccurrences,localDateString} from './lib/occurrences.js';
 
 const DAYS=['월','화','수','목','금','토','일'];
 const SUBJECTS=['국어','영어','수학','과학','사회','예술·체육','기타'];
-const REWARD_MILESTONES=[
-  [70,'첫 모험가','🐱'],[150,'호기심 탐험가','🐰'],[300,'숲속 친구','🐼'],[500,'용감한 여우','🦊'],
-  [750,'포근한 곰','🐻'],[1000,'개구리 탐험대','🐸'],[1250,'코알라 친구','🐨'],[1500,'호랑이 도전가','🐯'],
-  [1750,'펭귄 여행자','🐧'],[2000,'사자 리더','🦁'],[2300,'장난꾸러기 원숭이','🐵'],[2600,'햄스터 수집가','🐹'],
-  [2900,'유니콘 꿈꾸미','🦄'],[3200,'바닷속 탐험가','🐙'],[3500,'병아리 챔피언','🐥'],[3800,'나비 여행자','🦋'],
-  [4100,'고래 친구','🐳'],[4400,'거북이 모험가','🐢'],[4700,'부엉이 지혜왕','🦉'],[5000,'드래곤 마스터','🐲']
-];
-const getRewardMilestones=totalPoints=>{
-  const extraCount=Math.max(10,Math.floor(Math.max(0,totalPoints-5000)/300)+10);
-  const extraEmojis=['🐉','🦕','🐬','🦖','🦩','🐝','🦜','🦔','🐿️','🦚'];
-  return [...REWARD_MILESTONES,...Array.from({length:extraCount},(_,i)=>[5300+i*300,'새로운 친구 '+(21+i),extraEmojis[i%extraEmojis.length]])];
-};
-
 const childLabel=id=>({SB:'승빈',SJ:'승준'}[id]||id);
 const today=()=>localDateString();
 const blank=()=>({child_id:'',subject:'',activity_name:'',default_weekdays:[],default_time:'',default_content:'',start_date:today(),end_date:''});
@@ -217,8 +204,7 @@ function ChildApp(){
       <div className="child-section-title"><div><h2>나의 보상 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
       <div className="reward-collection-section"><h3>정기 캐릭터</h3><div className="reward-character-grid">
-        {rewardInfo.total_points>0&&<article className="reward-character unlocked"><span className="reward-character-emoji">🌱</span><b>기본 캐릭터</b><small>획득 완료</small></article>}
-        {getRewardMilestones(rewardInfo.total_points).filter(([points])=>rewardInfo.total_points>=points).map(([points,name,emoji])=><article className="reward-character unlocked" key={points}><span className="reward-character-emoji">{emoji}</span><b>{name}</b><small>{points.toLocaleString('ko-KR')}점 달성</small></article>)}
+        {rewardInfo.milestones.map(item=><article className="reward-character unlocked" key={item.id}>{item.reward_image_path?<img className="reward-milestone-image" src={supabase.storage.from('reward-assets').getPublicUrl(item.reward_image_path).data.publicUrl} alt="획득한 보상"/>:<span className="reward-character-emoji">{item.reward_emoji||'🎁'}</span>}<b>{item.reward_name}</b><small>{item.points_required.toLocaleString('ko-KR')}점 달성</small></article>)}
         {rewardInfo.total_points===0&&<p className="empty">첫 포인트를 모으면 기본 캐릭터를 만날 수 있어요!</p>}
       </div></div>
       <div className="reward-collection-section"><h3>이벤트 보상 <span>{rewardInfo.event_awards.length}개</span></h3>
