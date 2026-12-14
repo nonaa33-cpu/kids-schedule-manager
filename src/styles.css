@@ -23,3 +23,5 @@
 .occurrence-edit .wide{grid-column:1/-1}
 .occurrence-edit textarea{resize:vertical}
 @media(max-width:650px){.occurrence-row{grid-template-columns:1fr auto}.occurrence-summary{grid-column:1/-1;grid-row:2}.occurrence-edit{grid-template-columns:1fr}.occurrence-edit .wide{grid-column:auto}.details-panel{padding:12px}.week-editor,.occurrence-section{padding:12px}}
+
+.brand-tagline{font-size:12px;font-weight:600;letter-spacing:.04em;color:#89927f;margin-bottom:5px}.topbar-actions{display:flex;align-items:center;gap:10px}.admin-tag{display:inline-flex;align-items:center;border:1px solid #dce3d6;background:#edf1e9;color:#53664b;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700;letter-spacing:.02em}
