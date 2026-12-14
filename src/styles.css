@@ -360,3 +360,30 @@ body:has(.child-page){
     box-sizing:border-box;
   }
 }
+
+
+/* 부모용 일정 등록·수정 및 주별·날짜별 관리 팝업 */
+.admin-modal-backdrop{
+  position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;
+  padding:clamp(12px,3vh,28px) 16px;background:rgba(38,42,35,.42);
+  backdrop-filter:blur(3px);overflow-y:auto;overscroll-behavior:contain;
+}
+.admin-modal{
+  width:min(100%,680px);max-height:calc(100dvh - 40px);margin:auto;padding:22px;
+  overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #e2e6dc;
+  border-radius:20px;box-shadow:0 24px 70px rgba(25,32,22,.22);
+}
+.admin-modal .schedule-form{margin:0;border:0;padding:0;border-radius:0}
+.admin-details-modal{width:min(100%,920px);padding:18px}
+.admin-details-modal .details-panel{width:100%;margin:0;padding:0;border:0;background:transparent}
+.admin-details-modal .details-heading{position:sticky;top:-18px;z-index:2;padding:10px 0;background:#fff}
+.admin-details-modal .occurrence-list{max-height:min(48vh,520px);overflow-y:auto;padding-right:3px}
+.admin-details-modal .occurrence-row{min-width:0}
+@media(max-width:650px){
+  .admin-modal-backdrop{align-items:flex-start;padding:10px}
+  .admin-modal,.admin-details-modal{width:100%;max-height:calc(100dvh - 20px);padding:16px;border-radius:16px}
+  .admin-details-modal .occurrence-list{max-height:none;overflow:visible}
+  .admin-details-modal .occurrence-row{grid-template-columns:minmax(0,1fr) auto}
+  .admin-details-modal .occurrence-summary{grid-column:1/-1}
+  .admin-details-modal .occurrence-edit{grid-column:1/-1}
+}
