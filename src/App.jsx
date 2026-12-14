@@ -101,23 +101,46 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 
 
 function ChildApp(){
- const [children,setChildren]=useState([]),[childId,setChildId]=useState(''),[items,setItems]=useState([]),[notes,setNotes]=useState([]);
+ const [children,setChildren]=useState([]),[childId,setChildId]=useState('SB'),[tab,setTab]=useState('today');
+ const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]);
  const requestRef=useRef(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(false),[subject,setSubject]=useState(''),[noteTitle,setNoteTitle]=useState(''),[content,setContent]=useState('');
- const date=localDateString();
+ const date=localDateString(),weekStart=mondayOf(date),weekEnd=addDays(weekStart,6);
  async function call(action,extra={}){const {data,error}=await supabase.functions.invoke('kids-device-api',{body:Object.assign({action},extra)});if(error){let message=error.message||'서버에 연결하지 못했습니다.';try{const detail=await error.context?.json();if(detail?.error)message=detail.error;}catch{}throw new Error(message);}if(data?.error)throw new Error(data.error);return data;}
- useEffect(()=>{let cancelled=false;(async()=>{try{const d=await call('child_init');if(!cancelled)setChildren(d.children||[]);}catch(e){if(!cancelled)setError(e.message||'아이 목록을 불러오지 못했습니다.');}})();return()=>{cancelled=true;};},[]);
+ useEffect(()=>{let cancelled=false;(async()=>{try{const d=await call('child_init');if(cancelled)return;const list=d.children||[];setChildren(list);const initial=list.find(c=>c.id==='SB')?.id||list[0]?.id||'';if(initial)loadChild(initial);}catch(e){if(!cancelled)setError(e.message||'아이 목록을 불러오지 못했습니다.');}})();return()=>{cancelled=true;requestRef.current++;};},[]);
  async function loadChild(id){
-  setChildId(id);setItems([]);setNotes([]);setNotice('');setError('');
+  setChildId(id);setItems([]);setWeekItems([]);setNotes([]);setNotice('');setError('');
   if(!id){requestRef.current++;setLoading(false);return}
   const requestId=++requestRef.current;setLoading(true);
-  try{const [a,n]=await Promise.all([call('child_today',{child_id:id,date}),call('child_notes',{child_id:id,date})]);if(requestRef.current===requestId){setItems(a.occurrences||[]);setNotes(n.notes||[]);}}
-  catch(e){if(requestRef.current===requestId)setError(e.message);}
+  try{
+   const [a,w,n]=await Promise.all([
+    call('child_today',{child_id:id,date}),
+    call('child_week',{child_id:id,week_start:weekStart,week_end:weekEnd}),
+    call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd})
+   ]);
+   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);}
+  }catch(e){if(requestRef.current===requestId)setError(e.message);}
   finally{if(requestRef.current===requestId)setLoading(false)}
  }
- async function update(id,status){try{await call('child_update_occurrence',{child_id:childId,occurrence_id:id,status});await loadChild(childId);setNotice(status==='completed'?'완료했어요!':status==='postponed'?'나중에 하기로 했어요.':'건너뛰기로 했어요.');}catch(e){setError(e.message);}}
- async function saveNote(e){e.preventDefault();try{await call('child_create_note',{child_id:childId,subject,title:noteTitle,content,record_date:date});setSubject('');setNoteTitle('');setContent('');await loadChild(childId);setNotice('배움 노트를 저장했어요.');}catch(e){setError(e.message);}}
- return <main className="child-page"><header className="child-brand"><div className="brand-tagline">조금씩, 꾸준히</div><h1>내가 만드는 하루</h1><div className="child-top-actions"><span>{date}</span></div></header>{!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<><section className="child-card child-picker"><h2>누구의 하루인가요?</h2><div className="child-choice-grid">{children.map(c=><button type="button" key={c.id} className={`child-choice ${childId===c.id?'selected':''}`} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}><span className="child-choice-name">{c.display_name}</span><span className="child-choice-caption">{childId===c.id?'선택됨':'오늘 할 일 보기'}</span></button>)}</div></section>{childId&&<><section className="child-card"><div className="child-section-title"><h2>오늘 할 일</h2><span>{items.length}개</span></div>{loading?<p className="empty">불러오는 중이에요…</p>:items.length===0?<p className="empty">오늘은 할 일이 없어요!</p>:items.map(item=><article className="child-task" key={item.id}><div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div><h3>{item.schedule?.subject||'할 일'}</h3>{item.scheduled_content&&<p>{item.scheduled_content}</p>}<div className="child-task-actions"><button className="primary" onClick={()=>update(item.id,'completed')}>완료했어요</button><button className="quiet" onClick={()=>update(item.id,'postponed')}>나중에 할게요</button><button className="text-button" onClick={()=>update(item.id,'skipped')}>건너뛸게요</button></div></article>)}</section><section className="child-card"><h2>오늘의 배움 노트</h2><form className="child-note-form" onSubmit={saveNote}><label>과목<input value={subject} onChange={e=>setSubject(e.target.value)} required placeholder="예: 수학"/></label><label>제목 <small>선택</small><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="오늘 배운 내용"/></label><label>오늘 배운 내용을 세 줄 이상 써 보세요.<textarea rows="5" value={content} onChange={e=>setContent(e.target.value)} required placeholder="오늘 무엇을 배웠나요?&#10;새롭게 알게 된 점은 무엇인가요?&#10;더 궁금한 점은 무엇인가요?"/></label><button className="primary">배움 노트 저장하기</button></form>{notes.map(n=><article className="child-note" key={n.id}><b>{n.subject}{n.title?' · '+n.title:''}</b><p>{n.content}</p></article>)}</section></>}</>}{error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}</main>;
+ async function refreshChild(){if(childId)await loadChild(childId)}
+ async function update(id,status){try{await call('child_update_occurrence',{child_id:childId,occurrence_id:id,status});await refreshChild();setNotice(status==='completed'?'완료했어요!':status==='postponed'?'나중에 하기로 했어요.':'건너뛰기로 했어요.');}catch(e){setError(e.message);}}
+ async function saveNote(e){e.preventDefault();try{await call('child_create_note',{child_id:childId,subject,title:noteTitle,content,record_date:date});setSubject('');setNoteTitle('');setContent('');await refreshChild();setNotice('배움 노트를 저장했어요.');}catch(e){setError(e.message);}}
+ const statusLabel={scheduled:'예정',postponed:'연기',completed:'완료',skipped:'건너뜀',cancelled:'취소'};
+ return <main className="child-page">
+  <header className="child-brand"><div className="brand-tagline">조금씩, 꾸준히</div><h1>내가 만드는 하루</h1><div className="child-top-actions"><span>{date}</span></div></header>
+  {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
+   <nav className="child-tabs child-tabs-children" aria-label="아이 선택">{children.map(c=><button type="button" key={c.id} className={childId===c.id?'active':''} aria-pressed={childId===c.id} onClick={()=>loadChild(c.id)}>{c.display_name}</button>)}</nav>
+   <nav className="child-tabs child-tabs-sections" aria-label="화면 선택">
+    {[['today','오늘'],['week','주간 일정'],['notes','배움 노트']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
+   </nav>
+   {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
+   {loading?<section className="child-card"><p className="empty">불러오는 중이에요…</p></section>:<>
+    {tab==='today'&&<section className="child-card"><div className="child-section-title"><h2>오늘 할 일</h2><span>{items.length}개</span></div>{items.length===0?<p className="empty">오늘은 할 일이 없어요!</p>:items.map(item=><article className="child-task" key={item.id}><div className="child-task-date">{item.scheduled_date===date?'오늘':item.scheduled_date} · {item.scheduled_time?.slice(0,5)||'시간 미정'}</div><h3>{item.schedule?.subject||'할 일'}</h3>{item.scheduled_content&&<p>{item.scheduled_content}</p>}<div className="child-task-actions"><button className="primary" onClick={()=>update(item.id,'completed')}>완료했어요</button><button className="quiet" onClick={()=>update(item.id,'postponed')}>나중에 할게요</button><button className="text-button" onClick={()=>update(item.id,'skipped')}>건너뛸게요</button></div></article>)}</section>}
+    {tab==='week'&&<section className="child-card"><div className="child-section-title"><h2>이번 주 일정</h2><span>{weekStart} ~ {weekEnd}</span></div>{weekItems.length===0?<p className="empty">이번 주에는 등록된 일정이 없어요.</p>:<div className="child-week-list">{weekItems.map(item=><article className="child-week-item" key={item.id}><div className="child-week-date"><b>{item.scheduled_date}</b><span>{item.scheduled_time?.slice(0,5)||'시간 미정'}</span></div><div className="child-week-main"><b>{item.schedule?.subject||'할 일'}</b>{item.scheduled_content&&<small>{item.scheduled_content}</small>}</div><span className={'child-status status-'+item.status}>{statusLabel[item.status]||'예정'}</span></article>)}</div>}</section>}
+    {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>이번 주 배움 노트</h2><span>최신 등록순</span></div><form className="child-note-form" onSubmit={saveNote}><label>과목<input value={subject} onChange={e=>setSubject(e.target.value)} required placeholder="예: 수학"/></label><label>제목 <small>선택</small><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="오늘 배운 내용"/></label><label>오늘 배운 내용을 세 줄 이상 써 보세요.<textarea rows="5" value={content} onChange={e=>setContent(e.target.value)} required placeholder={'오늘 무엇을 배웠나요?\n새롭게 알게 된 점은 무엇인가요?\n더 궁금한 점은 무엇인가요?'}/></label><button className="primary">배움 노트 저장하기</button></form><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움 노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.subject}{n.title?' · '+n.title:''}</b><p>{n.content}</p></article>)}</div></section>}
+   </>}
+  </>}
+ </main>;
 }
 
 function Dashboard({session}){
