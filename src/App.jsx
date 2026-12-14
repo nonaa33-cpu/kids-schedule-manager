@@ -80,13 +80,13 @@ function ScheduleDetails({schedule,onClose,onChanged}){
   }
   return <section className="details-panel">
     <div className="details-heading"><div><div className="eyebrow">WEEK & DATE SETTINGS</div><h3>{schedule.subject} 상세 일정</h3></div><button className="quiet" onClick={onClose}>닫기</button></div>
-    <div className="week-editor">
+    <form className="week-editor" onSubmit={saveWeek}>
       <div className="subheading"><b>주별 반복 요일</b><small>선택한 주에만 적용됩니다.</small></div>
       <label className="week-picker">기준 날짜<input type="date" value={weekDate} onChange={e=>setWeekDate(e.target.value)}/></label>
       <p className="week-range">{weekLabel(weekStart)} · {weekStart} ~ {addDays(weekStart,6)}</p>
       <div className="weekday-options">{DAYS.map((d,i)=><label className={weekdays.includes(i+1)?'day selected':'day'} key={d}><input type="checkbox" checked={weekdays.includes(i+1)} onChange={()=>toggleDay(i+1)}/>{d}</label>)}</div>
       <div className="form-actions"><button type="button" className="quiet" disabled={busy||!hasOverride} onClick={resetWeek}>기본 요일로 초기화</button><button className="primary" disabled={busy}>{busy?'저장 중…':'이 주에 적용'}</button></div>
-    </div>
+    </form>
     <div className="occurrence-section"><div className="subheading"><b>날짜별 일정 수정</b><small>원래 반복 날짜는 유지되고, 예정 날짜·시간·내용만 변경됩니다.</small></div>
       {loading?<p className="empty">날짜별 일정을 불러오는 중입니다…</p>:occurrences.length===0?<p className="empty">현재 4주 범위에 생성된 날짜별 일정이 없습니다.</p>:<div className="occurrence-list">{occurrences.map(row=><article className="occurrence-row" key={row.id}>
         <div className="occurrence-meta"><b>{row.original_date}</b><span>{row.status==='completed'?'완료':row.status==='postponed'?'연기':row.status==='skipped'?'건너뜀':row.status==='cancelled'?'취소':'예정'}{row.is_customized?' · 개별 수정':''}</span></div>
