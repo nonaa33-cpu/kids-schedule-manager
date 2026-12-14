@@ -766,3 +766,11 @@ body:has(.page),body:has(.auth){
   .reward-character{min-height:108px;padding:10px 5px}
   .reward-character-emoji{font-size:26px}
 }
+
+
+/* Three parent menus and four child sections including rewards. */
+.parent-main-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.child-page .child-tabs-sections{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:560px){
+  .child-page .child-tabs-sections button{padding:0 4px;font-size:12px}
+}
