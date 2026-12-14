@@ -156,9 +156,9 @@ Deno.serve(async (req: Request) => {
       const subject = String(body.subject ?? "").trim().slice(0, 80);
       const title = String(body.title ?? "").trim().slice(0, 120) || null;
       const content = String(body.content ?? "").trim();
-      const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
-      if (!subject || lines.length < 3) {
-        return json({ error: "과목을 입력하고 배운 내용을 세 줄 이상 작성해 주세요." }, 400);
+      const sentenceCount = (content.match(/[.!?。！？]+(?=\s|$)/g) ?? []).length;
+      if (!subject || sentenceCount < 3) {
+        return json({ error: "과목을 입력하고 배운 내용을 세 문장 이상 작성해 주세요. 문장 끝에 문장부호를 붙여 주세요." }, 400);
       }
       const recordDate = String(body.record_date ?? new Date().toISOString().slice(0, 10));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(recordDate)) return json({ error: "날짜 형식이 올바르지 않습니다." }, 400);
@@ -181,8 +181,8 @@ Deno.serve(async (req: Request) => {
       const subject = String(body.subject ?? "").trim().slice(0, 80);
       const title = String(body.title ?? "").trim().slice(0, 120) || null;
       const content = String(body.content ?? "").trim();
-      const lines = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
-      if (!noteId || !subject || lines.length < 3) return json({ error: "과목을 입력하고 배운 내용을 세 줄 이상 작성해 주세요." }, 400);
+      const sentenceCount = (content.match(/[.!?。！？]+(?=\s|$)/g) ?? []).length;
+      if (!noteId || !subject || sentenceCount < 3) return json({ error: "과목을 입력하고 배운 내용을 세 문장 이상 작성해 주세요. 문장 끝에 문장부호를 붙여 주세요." }, 400);
       const { data, error } = await admin.from("learning_notes").update({ subject, title, content }).eq("id", noteId).eq("user_id", userId).eq("child_id", childId).select("id,record_date,subject,title,content,created_at").maybeSingle();
       if (error) return json({ error: "배움 노트를 수정하지 못했습니다." }, 400);
       if (!data) return json({ error: "수정할 배움 노트를 찾지 못했습니다." }, 404);
