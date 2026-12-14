@@ -387,3 +387,87 @@ body:has(.child-page){
   .admin-details-modal .occurrence-summary{grid-column:1/-1}
   .admin-details-modal .occurrence-edit{grid-column:1/-1}
 }
+
+/* ---------- 부모 화면: 아이 화면과 같은 배경, 간결한 관리 UI ---------- */
+body:has(.page),body:has(.auth){
+  background:
+    radial-gradient(30rem 20rem at 0% 0%,#efe9ff 0,transparent 70%),
+    radial-gradient(28rem 18rem at 100% 6%,#e3f5ea 0,transparent 70%),
+    #fbfaf7;
+  background-attachment:fixed;
+}
+.page,.auth{color:#383c5a;font-family:'Noto Sans KR','DM Sans',sans-serif}
+.auth{background:transparent}
+.page{width:min(calc(100% - 32px),1040px);padding:clamp(20px,3vw,36px) 0 64px}
+.page .topbar{margin-bottom:24px}
+.page .topbar h1,.auth .login-card h1{
+  margin:0;font-family:'Jua','Noto Sans KR',sans-serif;font-size:clamp(32px,4.5vw,44px);
+  font-weight:400;line-height:1.2;letter-spacing:-.02em;color:#383c5a
+}
+.page .topbar-actions{gap:8px}
+.page .admin-tag{border-color:#cfc3f6;background:#ece6ff;color:#58419f}
+.page .quiet{border:1px solid #e3deef;background:#fff;color:#666a86;border-radius:12px}
+.page .welcome{
+  align-items:center;margin:0 0 24px;padding:22px 24px;
+  background:rgba(255,255,255,.78);border:1px solid #ece8f3;border-radius:20px;
+  box-shadow:0 8px 24px rgba(70,60,120,.045)
+}
+.page .welcome .muted{color:#8f93ab;font-size:12px;font-weight:700}
+.page .welcome h2{margin:6px 0;font-family:'Jua','Noto Sans KR',sans-serif;font-size:23px;font-weight:400;color:#383c5a}
+.page .welcome small{color:#8f93ab}
+.page .section{
+  margin:0;padding:22px;background:rgba(255,255,255,.88);
+  border:1px solid #ece8f3;border-radius:22px;box-shadow:0 10px 30px rgba(70,60,120,.055)
+}
+.page .heading{margin-bottom:16px}
+.page .heading h2{margin:4px 0;font-family:'Jua','Noto Sans KR',sans-serif;font-size:23px;font-weight:400;color:#383c5a}
+.page .eyebrow{color:#8b7ac5}
+.page .primary{background:#7b66d6;border-radius:12px}
+.page .filter-tabs button{
+  border:1px solid #e8e3f1;background:#fff;color:#77758f;border-radius:999px;
+  padding:8px 14px;font-size:13px
+}
+.page .filter-tabs button.chosen{background:#ece6ff;border-color:#cfc3f6;color:#58419f}
+.page .child-filter-tabs button.chosen{background:#dff3e6;border-color:#a9d9bc;color:#2b7550}
+.page .schedule-list{gap:10px}
+.page .schedule{
+  min-width:0;background:#fff;border:1px solid #ece8f3;border-radius:17px;
+  padding:15px 16px;box-shadow:0 3px 12px rgba(70,60,120,.035)
+}
+.page .child-tag{flex:0 0 auto;background:#ece6ff;color:#58419f;border-radius:999px}
+.page .schedule-name b{color:#383c5a;font-size:14px}
+.page .schedule-name small{color:#8f93ab}
+.page .time{color:#666a86;font-weight:600}
+.page .schedule-actions .text-button{color:#6654b1;font-weight:700}
+.page .schedule.inactive{opacity:.58}
+.page .empty{background:#fbfaff;border-color:#ddd3f0;color:#8f93ab}
+.page footer{border-color:#ece8f3;color:#9a9bb0}
+.auth .login-card{
+  width:min(100%,440px);padding:clamp(26px,5vw,40px);
+  background:rgba(255,255,255,.94);border:1px solid #ece8f3;border-radius:24px;
+  box-shadow:0 16px 50px rgba(70,60,120,.08)
+}
+.auth .login-card form{margin-top:26px}
+.auth .login-card label{color:#555a78}
+.auth .login-card input{
+  border:1px solid #e2ddef;border-radius:12px;background:#fdfcff;color:#383c5a
+}
+.auth .login-card input:focus{border-color:#9a88e6;box-shadow:0 0 0 3px rgba(123,102,214,.14)}
+.auth .login-card .primary{background:#7b66d6;border-radius:12px}
+@media(max-width:650px){
+  .page .section{padding:16px;border-radius:19px}
+  .page .welcome{padding:17px 18px;margin-bottom:18px}
+  .page .welcome h2{font-size:20px}
+  .page .schedule{
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center
+  }
+  .page .schedule>.time{
+    grid-column:1/-1;grid-row:2;
+    justify-self:end;margin:0;text-align:right
+  }
+  .page .schedule>.schedule-actions{
+    grid-column:1/-1;grid-row:3;
+    justify-content:flex-end;margin:0;width:100%
+  }
+}
