@@ -172,6 +172,7 @@ async function evaluateMonthlyCompletionReward(admin: any, userId: string, child
           reward_name: setting.reward_name,
           reward_emoji: setting.reward_emoji || "🏅",
           reward_description: setting.reward_description,
+          reward_image_path: setting.reward_image_path,
         }, { onConflict: "user_id,child_id,reward_month", ignoreDuplicates: true });
         if (awardError) console.error("monthly reward award failed:", awardError.message);
       }
@@ -326,7 +327,7 @@ Deno.serve(async (req: Request) => {
           .order("reward_date", { ascending: false }),
         admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path")
           .eq("user_id", userId).eq("is_active", true).order("points_required"),
-        admin.from("monthly_reward_awards").select("id,reward_month,completion_rate,completed_count,total_count,reward_name,reward_emoji,reward_description,awarded_at")
+        admin.from("monthly_reward_awards").select("id,reward_month,completion_rate,completed_count,total_count,reward_name,reward_emoji,reward_description,reward_image_path,awarded_at")
           .eq("user_id", userId).eq("child_id", childId).order("reward_month", { ascending: false }),
       ]);
       const earnedMilestones = (milestones ?? []).filter((item: any) => item.points_required <= (wallet?.total_points ?? 0));
