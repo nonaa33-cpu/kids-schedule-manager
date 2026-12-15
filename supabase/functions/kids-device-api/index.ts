@@ -135,11 +135,8 @@ async function evaluateMonthlyCompletionReward(admin: any, userId: string, child
 
   const seoulToday = seoulDate();
   const currentMonth = seoulToday.slice(0, 7) + "-01";
-  const createdParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit",
-  }).format(new Date(setting.created_at));
-  const createdMonth = createdParts + "-01";
-  const firstEligible = addDateDays(addDateDays(createdMonth, 32).slice(0, 7) + "-01", 0);
+  const activeMonth = String(setting.active_from ?? seoulToday).slice(0, 7) + "-01";
+  const firstEligible = addDateDays(addDateDays(activeMonth, 32).slice(0, 7) + "-01", 0);
   const lastClosedMonth = addDateDays(currentMonth, -1).slice(0, 7) + "-01";
   if (firstEligible > lastClosedMonth) return;
 
