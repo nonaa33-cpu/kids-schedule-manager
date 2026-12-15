@@ -974,3 +974,8 @@ body:has(.page),body:has(.auth){
 /* Ensure nested reward content layouts override the legacy row flex rules. */
 .reward-milestone-row>div.reward-milestone-content{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:start}
 .reward-single-event-admin .reward-milestone-row>div.reward-event-admin-content{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+
+
+/* Preserve explicit /n line breaks in reward names and descriptions. */
+.reward-text-lines{white-space:pre-line}
+.reward-event-admin-art b,.reward-event-admin-art small{overflow-wrap:anywhere}
