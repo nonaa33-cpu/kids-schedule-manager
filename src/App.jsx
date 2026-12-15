@@ -110,7 +110,7 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 
 function ChildApp(){
  const [children,setChildren]=useState([]),[childId,setChildId]=useState('SB'),[tab,setTab]=useState('today');
- const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[],monthly_awards:[]});
+ const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[]});
  const requestRef=useRef(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(false),[subject,setSubject]=useState(''),[noteTitle,setNoteTitle]=useState(''),[content,setContent]=useState(''),[noteModal,setNoteModal]=useState(false),[editingNote,setEditingNote]=useState(null),[noteBusy,setNoteBusy]=useState(false);
  const date=localDateString(),weekStart=mondayOf(date),weekEnd=addDays(weekStart,6);
@@ -253,7 +253,7 @@ function RewardsAdmin({children,userId}){
   useEffect(()=>{load()},[]);
   function setField(key,value){setForm(old=>({...old,[key]:value}))}
   function toggleChild(id){setForm(old=>({...old,child_scope:old.child_scope.includes(id)?old.child_scope.filter(x=>x!==id):[...old.child_scope,id]}))}
-  function resetEventForm(){setForm({title:'',description:'',child_scope:['SB','SJ'],condition_type:'completed_schedules',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'});setEditingEvent(null);setImageFile(null);setImagePreview('');setRemoveExistingImage(false)}
+  function resetEventForm(){setForm({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'});setEditingEvent(null);setImageFile(null);setImagePreview('');setRemoveExistingImage(false)}
   function openCreate(){resetEventForm();setError('');setNotice('');setModalOpen(true)}
   function openEdit(event){setEditingEvent(event);setForm({title:event.title||'',description:event.description||'',child_scope:event.child_scope||['SB','SJ'],condition_type:event.condition_type||'manual',condition_value:String(event.condition_value||1),subject:event.subject||'',reward_name:event.reward_name||'',reward_description:event.reward_description||'',grant_mode:event.grant_mode||'auto'});setImageFile(null);setImagePreview(event.reward_image_path?imageUrl(event.reward_image_path):'');setRemoveExistingImage(false);setError('');setNotice('');setModalOpen(true)}
   function closeEventModal(){if(saving)return;setModalOpen(false);resetEventForm()}
