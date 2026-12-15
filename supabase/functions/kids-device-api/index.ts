@@ -143,7 +143,7 @@ async function evaluateMonthlyCompletionReward(admin: any, userId: string, child
   const seoulToday = seoulDate();
   const currentMonth = seoulToday.slice(0, 7) + "-01";
   const activeMonth = String(setting.active_from ?? seoulToday).slice(0, 7) + "-01";
-  const firstEligible = addDateDays(addDateDays(activeMonth, 32).slice(0, 7) + "-01", 0);
+  const firstEligible = activeMonth;
   const lastClosedMonth = addDateDays(currentMonth, -1).slice(0, 7) + "-01";
   if (firstEligible > lastClosedMonth) return;
 
