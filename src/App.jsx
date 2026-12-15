@@ -325,10 +325,39 @@ function RewardsAdmin({children,userId}){
   const conditionLabel={learning_notes:'배움노트 작성 개수',consecutive_days:'연속 실천 일수',manual:'부모가 직접 지급'};
   const awarded=(id,childId)=>awards.some(a=>a.event_id===id&&a.child_id===childId);
   const imageUrl=path=>path?supabase.storage.from('reward-assets').getPublicUrl(path).data.publicUrl:'';
-  const selectedHistory=historyChild?history.filter(row=>row.child_id===historyChild.id):[];
+  const milestoneHistory=useMemo(()=>{
+    const result=[];
+    for(const child of children){
+      const rows=history.filter(row=>row.child_id===child.id).slice().sort((a,b)=>a.reward_date.localeCompare(b.reward_date));
+      let points=0;const reached=new Set();
+      for(const row of rows){
+        const before=points;points+=Number(row.points)||0;
+        for(const milestone of milestones){
+          if(!milestone.is_active||reached.has(milestone.id))continue;
+          if(before<Number(milestone.points_required)&&points>=Number(milestone.points_required)){
+            reached.add(milestone.id);
+            result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:row.reward_date,title:'누적 포인트 보상',name:milestone.reward_name,emoji:milestone.reward_emoji||'🎁',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
+          }
+        }
+      }
+      const wallet=wallets.find(item=>item.child_id===child.id);
+      for(const milestone of milestones){
+        if(!milestone.is_active||reached.has(milestone.id)||Number(wallet?.total_points||0)<Number(milestone.points_required))continue;
+        result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:'',title:'누적 포인트 보상',name:milestone.reward_name,emoji:milestone.reward_emoji||'🎁',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
+      }
+    }
+    return result;
+  },[children,history,milestones,wallets]);
+  const unifiedHistory=useMemo(()=>{
+    const daily=history.map(row=>({id:'daily-'+row.id,child_id:row.child_id,date:row.reward_date,title:'일일 포인트 적립',name:'하루 실천 포인트',emoji:'⭐',detail:'완료 '+row.completed_count+'/'+row.total_count+' · 이행률 '+Number(row.completion_rate).toFixed(0)+'%',value:'+'+row.points+' P'}));
+    const eventItems=awards.map(row=>{const event=events.find(item=>item.id===row.event_id);return {id:'event-'+row.id,child_id:row.child_id,date:row.awarded_at?.slice(0,10)||'',title:event?.grant_mode==='manual'?'수동 보상':'이벤트 보상',name:row.reward_name,emoji:row.reward_emoji||'🏅',image:row.reward_image_path?imageUrl(row.reward_image_path):'',detail:event?.title||'이벤트',value:'지급'}});
+    const monthly=monthlyAwards.map(row=>({id:'monthly-'+row.id,child_id:row.child_id,date:row.awarded_at?.slice(0,10)||row.reward_month,title:'월간 보상',name:row.reward_name,emoji:row.reward_emoji||'🏅',detail:row.reward_month.slice(0,7)+' · 이행률 '+Number(row.completion_rate).toFixed(0)+'%',value:'지급'}));
+    return [...daily,...eventItems,...monthly,...milestoneHistory].sort((a,b)=>(b.date||'0000-00-00').localeCompare(a.date||'0000-00-00'));
+  },[history,awards,events,monthlyAwards,milestoneHistory]);
+  const selectedHistory=unifiedHistory.filter(row=>!historyChild||row.child_id===historyChild.id);
   return <section className="section rewards-admin-section">
-    <div className="heading"><div><div className="eyebrow">REWARD STUDIO</div><h2>보상 관리</h2><p className="muted">정기 포인트와 특별 이벤트 보상을 함께 관리합니다.</p></div><button type="button" className="primary" onClick={openCreate}>+ 새 이벤트</button></div>
-    <div className="reward-wallet-grid">{children.map(child=>{const wallet=wallets.find(w=>w.child_id===child.id);return <article className="reward-wallet-card" key={child.id}><span>{child.display_name}</span><button type="button" className="reward-wallet-points" onClick={()=>setHistoryChild(child)} aria-label={child.display_name+' 포인트 적립 내역 보기'}>{(wallet?.total_points||0).toLocaleString('ko-KR')} P</button><small>정기 보상 누적 포인트 · 눌러서 적립 내역 보기</small></article>})}</div>
+    <div className="heading"><div><div className="eyebrow">REWARD STUDIO</div><h2>보상 관리</h2><p className="muted">누적 포인트·월간·이벤트 보상을 관리합니다.</p></div><div className="reward-admin-heading-actions"><button type="button" className="quiet" onClick={()=>{setHistoryChild(null);setHistoryOpen(true)}}>지급 내역</button><button type="button" className="primary" onClick={openCreate}>+ 새 이벤트</button></div></div>
+    <div className="reward-wallet-grid">{children.map(child=>{const wallet=wallets.find(w=>w.child_id===child.id);return <article className="reward-wallet-card" key={child.id}><span>{child.display_name}</span><strong className="reward-wallet-points">{(wallet?.total_points||0).toLocaleString('ko-KR')} P</strong><button type="button" className="text-button" onClick={()=>{setHistoryChild(child);setHistoryOpen(true)}}>{child.display_name} 지급 내역 보기</button><small>정기 보상 누적 포인트</small></article>})}</div>
     <div className="reward-milestone-admin">
       <div className="reward-form-heading"><b>누적 포인트 보상</b><small>포인트 기준에 도달하면 아이에게 자동으로 공개됩니다. 기준과 보상 이름을 추가·수정하거나 사용 중지할 수 있습니다.</small></div>
       <div className="reward-milestone-list">{(showAllMilestones?milestones:milestones.slice(0,5)).map(item=><article className="reward-milestone-row" key={item.id}><div><strong>{item.points_required.toLocaleString('ko-KR')} P</strong><span>{item.reward_emoji} {item.reward_name}</span></div><span className={item.is_active?'reward-active':'reward-inactive'}>{item.is_active?'사용':'중지'}</span><div className="reward-event-admin-actions"><button type="button" className="text-button" onClick={()=>openMilestone(item)}>수정</button><button type="button" className="text-button" onClick={()=>toggleMilestone(item)}>{item.is_active?'사용 중지':'다시 사용'}</button></div></article>)}</div>
@@ -336,14 +365,8 @@ function RewardsAdmin({children,userId}){
       <button type="button" className="quiet" onClick={()=>openMilestone()}>+ 누적 포인트 보상 추가</button>
     </div>
     <div className="reward-milestone-admin monthly-reward-admin">
-      <div className="reward-form-heading"><b>월간 정기 보상</b><small>매월 1일에 지난달 성장 통계와 동일한 집계 기준으로 평가합니다. 월간 이행률 70% 이상이면 아이별로 자동 지급됩니다.</small></div>
-      <form className="reward-event-form" onSubmit={saveMonthlyReward}><div className="form-grid">
-        <label>보상 이름<input value={monthlyForm.reward_name} onChange={e=>setMonthlyForm(v=>({...v,reward_name:e.target.value}))} maxLength="80" required placeholder="예: 꾸준한 실천상"/></label>
-        <label>보상 이모티콘<input value={monthlyForm.reward_emoji} onChange={e=>setMonthlyForm(v=>({...v,reward_emoji:e.target.value}))} maxLength="8"/></label>
-        <label className="wide">보상 설명 <small>선택</small><input value={monthlyForm.reward_description} onChange={e=>setMonthlyForm(v=>({...v,reward_description:e.target.value}))} placeholder="한 달 동안 꾸준히 실천한 것을 축하해요."/></label>
-      </div><div className="form-actions"><span className={monthlySetting?.is_active===false?'reward-inactive':'reward-active'}>{monthlySetting?.is_active===false?'사용 중지':'자동 지급 사용 중'}</span><button type="button" className="quiet" onClick={toggleMonthlyReward}>{monthlySetting?.is_active===false?'다시 사용':'사용 중지'}</button><button className="primary" disabled={saving}>{saving?'저장 중…':'보상 내용 저장'}</button></div></form>
-      <div className="reward-form-heading"><b>월간 지급 내역</b><small>아이별 월간 이행률과 지급 결과</small></div>
-      {monthlyAwards.length===0?<p className="empty">아직 지급된 월간 보상이 없습니다.</p>:<div className="reward-history-list">{monthlyAwards.map(row=><div className="reward-history-row" key={row.id}><div><b>{row.reward_month} · {children.find(ch=>ch.id===row.child_id)?.display_name||row.child_id}</b><small>{row.reward_name} · 완료 {row.completed_count}/{row.total_count} · 이행률 {Number(row.completion_rate).toFixed(0)}%</small></div><strong>{row.reward_emoji}</strong></div>)}</div>}
+      <div className="reward-form-heading"><b>월간 보상</b><small>매월 1일 지난달 이행률을 평가해 70% 이상이면 아이별로 자동 지급합니다. 통계 화면과 같은 집계 기준을 사용합니다.</small></div>
+      <div className="reward-monthly-summary"><span className={monthlySetting?.is_active===false?'reward-inactive':'reward-active'}>{monthlySetting?.is_active===false?'사용 중지':'자동 지급 사용 중'}</span><span>{monthlySetting?.reward_emoji||'🏅'} {monthlySetting?.reward_name||'보상 미설정'}</span><div className="reward-event-admin-actions"><button type="button" className="quiet" onClick={()=>setMonthlyModal(true)}>{monthlySetting?'월간 보상 수정':'+ 월간 보상 추가'}</button><button type="button" className="text-button" onClick={toggleMonthlyReward}>{monthlySetting?.is_active===false?'다시 사용':'사용 중지'}</button></div></div>
     </div>
     <div className="reward-event-list"><div className="reward-form-heading"><b>등록된 이벤트</b><small>자동 조건은 배움노트 저장 시 확인되며, 연속 실천일수는 일정 완료 기록을 기준으로 확인됩니다. 사용 중지하면 자동 지급도 멈춥니다.</small></div>
       {loading?<p className="empty">불러오는 중입니다…</p>:events.length===0?<p className="empty">아직 등록된 이벤트가 없습니다.</p>:events.map(event=><article className="reward-event-admin-card" key={event.id}>
@@ -354,7 +377,8 @@ function RewardsAdmin({children,userId}){
       </article>)}
     </div>
     {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
-    {historyChild&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryChild(null)}}><section className="reward-modal reward-history-modal" role="dialog" aria-modal="true" aria-labelledby="reward-history-title"><div className="reward-modal-heading"><div><div className="eyebrow">POINT HISTORY</div><h2 id="reward-history-title">{historyChild.display_name} 포인트 적립 내역</h2><small>최근 3개월 · 하루 단위 적립</small></div><button type="button" className="quiet" onClick={()=>setHistoryChild(null)}>닫기</button></div>{selectedHistory.length===0?<p className="empty">최근 3개월간 적립 내역이 없습니다.</p>:<div className="reward-history-list">{selectedHistory.map(row=><div className="reward-history-row" key={row.id}><div><b>{row.reward_date}</b><small>완료 {row.completed_count}/{row.total_count} · 이행률 {Number(row.completion_rate).toFixed(0)}%</small></div><strong>+{row.points} P</strong></div>)}</div>}</section></div>}
+    {historyOpen&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false)}}><section className="reward-modal reward-history-modal" role="dialog" aria-modal="true" aria-labelledby="reward-history-title"><div className="reward-modal-heading"><div><div className="eyebrow">REWARD HISTORY</div><h2 id="reward-history-title">통합 지급 내역</h2><small>일일 포인트 · 월간 보상 · 이벤트/수동 보상 · 누적 포인트 달성</small></div><button type="button" className="quiet" onClick={()=>setHistoryOpen(false)}>닫기</button></div><div className="reward-history-filters"><button type="button" className={!historyChild?'active':''} onClick={()=>setHistoryChild(null)}>전체</button>{children.map(child=><button type="button" key={child.id} className={historyChild?.id===child.id?'active':''} onClick={()=>setHistoryChild(child)}>{child.display_name}</button>)}</div>{selectedHistory.length===0?<p className="empty">표시할 지급 내역이 없습니다.</p>:<div className="reward-history-list">{selectedHistory.map(row=><div className="reward-history-row" key={row.id}><div className="reward-history-item-main">{row.image?<img src={row.image} alt=""/>:<span>{row.emoji}</span>}<div><b>{row.name} · {row.title}</b><small>{row.date||'기록일 미확인'} · {children.find(ch=>ch.id===row.child_id)?.display_name||row.child_id} · {row.detail}</small></div></div><strong>{row.value}</strong></div>)}</div>}</section></div>}
+    {monthlyModal&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setMonthlyModal(false)}}><section className="reward-modal reward-milestone-modal" role="dialog" aria-modal="true" aria-labelledby="monthly-reward-modal-title"><div className="reward-modal-heading"><div><div className="eyebrow">MONTHLY REWARD</div><h2 id="monthly-reward-modal-title">{monthlySetting?'월간 보상 수정':'월간 보상 추가'}</h2></div><button type="button" className="quiet" onClick={()=>setMonthlyModal(false)}>닫기</button></div><form className="reward-event-form" onSubmit={saveMonthlyReward}><div className="form-grid"><label>보상 이름<input value={monthlyForm.reward_name} onChange={e=>setMonthlyForm(v=>({...v,reward_name:e.target.value}))} maxLength="80" required placeholder="예: 꾸준한 실천상"/></label><label>보상 이모티콘<input value={monthlyForm.reward_emoji} onChange={e=>setMonthlyForm(v=>({...v,reward_emoji:e.target.value}))} maxLength="8"/></label><label className="wide">보상 설명 <small>선택</small><input value={monthlyForm.reward_description} onChange={e=>setMonthlyForm(v=>({...v,reward_description:e.target.value}))} placeholder="한 달 동안 꾸준히 실천한 것을 축하해요."/></label></div><div className="form-actions"><button type="button" className="quiet" onClick={()=>setMonthlyModal(false)} disabled={saving}>취소</button><button className="primary" disabled={saving}>{saving?'저장 중…':'저장하기'}</button></div></form></section></div>}
     {modalOpen&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeEventModal()}}><section className="reward-modal" role="dialog" aria-modal="true" aria-labelledby="reward-modal-title">
       <div className="reward-modal-heading"><div><div className="eyebrow">{editingEvent?'EDIT EVENT':'NEW EVENT'}</div><h2 id="reward-modal-title">{editingEvent?'이벤트 수정':'새 이벤트 만들기'}</h2></div><button type="button" className="quiet" onClick={closeEventModal}>닫기</button></div>
       <form className="reward-event-form" onSubmit={submit}><div className="form-grid">
