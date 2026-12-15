@@ -133,6 +133,13 @@ async function evaluateMonthlyCompletionReward(admin: any, userId: string, child
     .select("*").eq("user_id", userId).eq("is_active", true).maybeSingle();
   if (settingError || !setting) return;
 
+  if (setting.reward_image_path) {
+    const { error: imageSyncError } = await admin.from("monthly_reward_awards")
+      .update({ reward_image_path: setting.reward_image_path })
+      .eq("user_id", userId).is("reward_image_path", null);
+    if (imageSyncError) console.error("monthly reward image sync failed:", imageSyncError.message);
+  }
+
   const seoulToday = seoulDate();
   const currentMonth = seoulToday.slice(0, 7) + "-01";
   const activeMonth = String(setting.active_from ?? seoulToday).slice(0, 7) + "-01";
