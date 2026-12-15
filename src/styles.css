@@ -818,3 +818,16 @@ body:has(.page),body:has(.auth){
  .reward-milestone-row>div:first-child{gap:7px}
  .reward-milestone-row>div:first-child strong{min-width:65px;font-size:12px}
 }
+
+/* Mobile and long-list usability for reward administration */
+.reward-history-modal{display:flex;flex-direction:column;overflow:hidden;max-height:min(82dvh,720px)}
+.reward-history-modal .reward-modal-heading{flex:0 0 auto}
+.reward-history-modal .reward-history-list{min-height:0;max-height:min(62dvh,540px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.reward-milestone-toggle{justify-self:start;padding:4px 0;font-size:12px;font-weight:800}
+@media(max-width:560px){
+ .rewards-admin-section>.heading{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px}
+ .rewards-admin-section>.heading>div{min-width:0}
+ .rewards-admin-section>.heading>.primary{justify-self:start;align-self:start;width:max-content;max-width:100%;min-width:0;padding:9px 15px;white-space:nowrap;word-break:keep-all;flex:none}
+ .reward-history-modal{max-height:82dvh}
+ .reward-history-modal .reward-history-list{max-height:62dvh}
+}
