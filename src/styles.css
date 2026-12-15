@@ -874,3 +874,10 @@ body:has(.page),body:has(.auth){
 .reward-image-preview{flex-wrap:wrap}
 .reward-image-preview img{width:88px;height:88px}
 @media(max-width:560px){.reward-collection-image,.reward-character .reward-image-placeholder{width:62px;height:62px}.reward-monthly-summary{gap:8px}}
+
+
+/* Center each child's accumulated reward points and actions. */
+.reward-wallet-card{justify-items:center;text-align:center}
+.reward-wallet-card>*{justify-self:center;text-align:center}
+.reward-wallet-card .reward-wallet-points{width:100%;text-align:center}
+@media(max-width:560px){.reward-wallet-card{align-content:center}}
