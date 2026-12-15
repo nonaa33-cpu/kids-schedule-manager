@@ -298,14 +298,15 @@ function RewardsAdmin({children,userId}){
   }
   async function saveMonthlyReward(e){
     e.preventDefault();setSaving(true);setError('');setNotice('');
-    const payload={user_id:userId,is_active:monthlySetting?.is_active??true,threshold:70,reward_name:monthlyForm.reward_name.trim(),reward_emoji:monthlyForm.reward_emoji.trim()||'🏅',reward_description:monthlyForm.reward_description.trim()||null};
+    const payload={user_id:userId,is_active:monthlySetting?.is_active??true,threshold:70,active_from:monthlySetting?.active_from||today(),reward_name:monthlyForm.reward_name.trim(),reward_emoji:monthlyForm.reward_emoji.trim()||'🏅',reward_description:monthlyForm.reward_description.trim()||null};
     const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
     setSaving(false);
     if(saveError)setError('월간 정기 보상을 저장하지 못했습니다.');
     else{setNotice('월간 정기 보상을 저장했습니다.');await load()}
   }
   async function toggleMonthlyReward(){
-    const payload={user_id:userId,is_active:!(monthlySetting?.is_active??true),threshold:70,reward_name:monthlyForm.reward_name.trim()||'꾸준한 실천상',reward_emoji:monthlyForm.reward_emoji.trim()||'🏅',reward_description:monthlyForm.reward_description.trim()||null};
+    const nextActive=!(monthlySetting?.is_active??true);
+    const payload={user_id:userId,is_active:nextActive,threshold:70,active_from:nextActive?today():(monthlySetting?.active_from||today()),reward_name:monthlyForm.reward_name.trim()||'꾸준한 실천상',reward_emoji:monthlyForm.reward_emoji.trim()||'🏅',reward_description:monthlyForm.reward_description.trim()||null};
     const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
     if(saveError)setError('월간 정기 보상 상태를 변경하지 못했습니다.');else await load();
   }
