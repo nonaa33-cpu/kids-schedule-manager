@@ -234,7 +234,7 @@ function RewardsAdmin({children,userId}){
   const [events,setEvents]=useState([]),[wallets,setWallets]=useState([]),[awards,setAwards]=useState([]),[history,setHistory]=useState([]),[milestones,setMilestones]=useState([]),[monthlySetting,setMonthlySetting]=useState(null),[monthlyAwards,setMonthlyAwards]=useState([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [modalOpen,setModalOpen]=useState(false),[editingEvent,setEditingEvent]=useState(null),[imageFile,setImageFile]=useState(null),[imagePreview,setImagePreview]=useState(''),[removeExistingImage,setRemoveExistingImage]=useState(false);
-  const [historyOpen,setHistoryOpen]=useState(false),[historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false),[monthlyModal,setMonthlyModal]=useState(false);
+  const [historyOpen,setHistoryOpen]=useState(false),[historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false),[monthlyModal,setMonthlyModal]=useState(false),[deleteTarget,setDeleteTarget]=useState(null);
   const [milestoneForm,setMilestoneForm]=useState({points_required:'',reward_name:''}),[monthlyForm,setMonthlyForm]=useState({reward_name:'꾸준한 실천상',reward_description:'',threshold:'70',active_from:today().slice(0,7)});
   const [rewardImageFile,setRewardImageFile]=useState(null),[rewardImagePreview,setRewardImagePreview]=useState(''),[removeRewardImage,setRemoveRewardImage]=useState(false);
   const [form,setForm]=useState(()=>({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'}));
@@ -310,6 +310,33 @@ function RewardsAdmin({children,userId}){
   async function toggleEvent(event){
     const {error:updateError}=await supabase.from('reward_events').update({is_active:!event.is_active}).eq('id',event.id).eq('user_id',userId);
     if(updateError)setError('이벤트 상태를 변경하지 못했습니다.');else await load();
+  }
+  async function openDeleteEvent(event){
+    setError('');setNotice('');
+    setSaving(true);
+    const {count,error:countError}=await supabase.from('reward_event_awards').select('id',{count:'exact',head:true}).eq('event_id',event.id).eq('user_id',userId);
+    setSaving(false);
+    if(countError){setError('이벤트 지급 기록을 확인하지 못했습니다.');return}
+    setDeleteTarget({event,count:count||0});
+  }
+  async function confirmDeleteEvent(deleteAwards){
+    if(!deleteTarget)return;
+    const {event,count}=deleteTarget;
+    setSaving(true);setError('');setNotice('');
+    if(deleteAwards&&count>0){
+      const {error:awardDeleteError}=await supabase.from('reward_event_awards').delete().eq('event_id',event.id).eq('user_id',userId);
+      if(awardDeleteError){setSaving(false);setError('지급 기록을 삭제하지 못해 이벤트도 삭제하지 않았습니다.');return}
+    }
+    const {error:deleteError}=await supabase.from('reward_events').delete().eq('id',event.id).eq('user_id',userId);
+    setSaving(false);
+    if(deleteError){
+      if(deleteAwards&&count>0){setDeleteTarget({...deleteTarget,count:0});setError('지급 기록은 삭제했지만 이벤트 설정 삭제에 실패했습니다. 다시 시도해 주세요.')}
+      else setError('이벤트 설정을 삭제하지 못했습니다.');
+      return;
+    }
+    setDeleteTarget(null);
+    setNotice(deleteAwards?'이벤트 설정과 지급 기록을 모두 삭제했습니다.':'이벤트 설정을 삭제하고 기존 지급 기록은 보존했습니다.');
+    await load();
   }
   async function grant(event,childId){
     setError('');setNotice('');
@@ -393,7 +420,7 @@ function RewardsAdmin({children,userId}){
   },[children,history,milestones,wallets]);
   const unifiedHistory=useMemo(()=>{
     const daily=history.map(row=>({id:'daily-'+row.id,child_id:row.child_id,date:row.reward_date,title:'일일 포인트 적립',name:'하루 실천 포인트',emoji:'⭐',detail:'완료 '+row.completed_count+'/'+row.total_count+' · 이행률 '+Number(row.completion_rate).toFixed(0)+'%',value:'+'+row.points+' P'}));
-    const eventItems=awards.map(row=>{const event=events.find(item=>item.id===row.event_id);return {id:'event-'+row.id,child_id:row.child_id,date:row.awarded_at?.slice(0,10)||'',title:event?.grant_mode==='manual'?'수동 보상':'이벤트 보상',name:row.reward_name,emoji:row.reward_emoji||'🏅',image:row.reward_image_path?imageUrl(row.reward_image_path):'',detail:event?.title||'이벤트',value:'지급'}});
+    const eventItems=awards.map(row=>{const event=events.find(item=>item.id===row.event_id);return {id:'event-'+row.id,child_id:row.child_id,date:row.awarded_at?.slice(0,10)||'',title:event?.grant_mode==='manual'?'수동 보상':'이벤트 보상',name:row.reward_name,emoji:row.reward_emoji||'🏅',image:row.reward_image_path?imageUrl(row.reward_image_path):'',detail:event?.title||'이벤트 설정 삭제됨 · 기록 보존',value:'지급'}});
     const monthly=monthlyAwards.map(row=>({id:'monthly-'+row.id,child_id:row.child_id,date:row.awarded_at?.slice(0,10)||row.reward_month,title:'월간 보상',name:row.reward_name,emoji:'',image:row.reward_image_path?imageUrl(row.reward_image_path):'',detail:row.reward_month.slice(0,7)+' · 이행률 '+Number(row.completion_rate).toFixed(0)+'%',value:'지급'}));
     return [...daily,...eventItems,...monthly,...milestoneHistory].sort((a,b)=>(b.date||'0000-00-00').localeCompare(a.date||'0000-00-00'));
   },[history,awards,events,monthlyAwards,milestoneHistory]);
@@ -416,7 +443,7 @@ function RewardsAdmin({children,userId}){
       {loading?<p className="empty">불러오는 중입니다…</p>:events.length===0?<p className="empty">아직 등록된 이벤트가 없습니다.</p>:events.map(event=><article className="reward-milestone-row reward-event-admin-row" key={event.id}>
         <div className="reward-event-admin-content"><div className="reward-event-admin-art">{event.reward_image_path?<img className="reward-milestone-image" src={imageUrl(event.reward_image_path)} alt="보상 이미지"/>:<span className="reward-image-placeholder">이미지 미등록</span>}<div><b className="reward-text-lines">{(event.reward_name||event.title)?.replace(/\/n/g,'\n')}</b>{event.reward_description&&<small className="reward-text-lines">{event.reward_description.replace(/\/n/g,'\n')}</small>}</div></div><div className="reward-event-admin-meta"><span>{conditionLabel[event.condition_type]}{event.condition_type==='learning_notes'?' '+event.condition_value+'개':event.condition_type==='consecutive_days'?' '+event.condition_value+'일':''}</span><span>{grantModeLabel[event.grant_mode]||'수동 지급'}</span></div></div>
         <span className={event.is_active?'reward-active':'reward-inactive'}>{event.is_active?'사용':'중지'}</span>
-        <div className="reward-event-admin-actions"><div className="reward-event-grant-actions">{event.grant_mode==='manual'&&['SB','SJ'].map(id=><button type="button" className="quiet" key={id} disabled={awarded(event.id,id)} onClick={()=>grant(event,id)}>{children.find(c=>c.id===id)?.display_name||id}{awarded(event.id,id)?' 지급 완료':'에게 지급'}</button>)}</div><div className="reward-event-manage-actions"><button type="button" className="text-button" onClick={()=>openEdit(event)}>수정</button><button type="button" className="text-button" onClick={()=>toggleEvent(event)}>{event.is_active?'사용 중지':'다시 사용'}</button></div></div>
+        <div className="reward-event-admin-actions"><div className="reward-event-grant-actions">{event.grant_mode==='manual'&&['SB','SJ'].map(id=><button type="button" className="quiet" key={id} disabled={awarded(event.id,id)} onClick={()=>grant(event,id)}>{children.find(c=>c.id===id)?.display_name||id}{awarded(event.id,id)?' 지급 완료':'에게 지급'}</button>)}</div><div className="reward-event-manage-actions"><button type="button" className="text-button" onClick={()=>openEdit(event)}>수정</button><button type="button" className="text-button" onClick={()=>toggleEvent(event)}>{event.is_active?'사용 중지':'다시 사용'}</button><button type="button" className="text-button" onClick={()=>openDeleteEvent(event)}>삭제</button></div></div>
       </article>)}</div><button type="button" className="quiet reward-add-button" onClick={openCreate}>+ 이벤트 보상 추가</button></div>
     {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
     {historyOpen&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryOpen(false)}}><section className="reward-modal reward-history-modal" role="dialog" aria-modal="true" aria-labelledby="reward-history-title"><div className="reward-modal-heading"><div><div className="eyebrow">REWARD HISTORY</div><h2 id="reward-history-title">통합 지급 내역</h2><small>일일 포인트 · 월간 보상 · 이벤트/수동 보상 · 누적 포인트 달성</small></div></div><div className="reward-history-filters"><button type="button" className={!historyChild?'active':''} onClick={()=>setHistoryChild(null)}>전체</button>{children.map(child=><button type="button" key={child.id} className={historyChild?.id===child.id?'active':''} onClick={()=>setHistoryChild(child)}>{child.display_name}</button>)}</div>{selectedHistory.length===0?<p className="empty">표시할 지급 내역이 없습니다.</p>:<div className="reward-history-list">{selectedHistory.map(row=><div className="reward-history-row" key={row.id}><div className="reward-history-item-main">{row.image?<img src={row.image} alt=""/>:<span className={row.emoji?'':'reward-image-placeholder'}>{row.emoji||'이미지 미등록'}</span>}<div><b>{row.name} · {row.title}</b><small>{row.date||'기록일 미확인'} · {children.find(ch=>ch.id===row.child_id)?.display_name||row.child_id} · {row.detail}</small></div></div><strong>{row.value}</strong></div>)}</div>}<div className="reward-history-close"><button type="button" className="quiet" onClick={()=>setHistoryOpen(false)}>닫기</button></div></section></div>}
@@ -434,6 +461,7 @@ function RewardsAdmin({children,userId}){
         <label className="wide reward-image-upload">보상 디자인 이미지 <small>PNG, JPG, WEBP · 2MB 이하</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>selectImage(e.target.files?.[0]||null)}/>{imagePreview&&<div className="reward-image-preview"><img src={imagePreview} alt="보상 이미지 미리보기"/><button type="button" className="text-button" onClick={()=>{selectImage(null);setRemoveExistingImage(true)}}>이미지 변경</button></div>}</label>
       </div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={closeEventModal} disabled={saving}>취소</button><button className="primary" disabled={saving}>{saving?'저장 중…':editingEvent?'수정 저장':'이벤트 등록하기'}</button></div></form>
     </section></div>}
+    {deleteTarget&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setDeleteTarget(null)}}><section className="reward-modal reward-milestone-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-event-title"><div className="reward-modal-heading"><div><div className="eyebrow">DELETE EVENT</div><h2 id="delete-event-title">이벤트 삭제</h2></div></div><p><strong>{deleteTarget.event.reward_name||deleteTarget.event.title}</strong> 이벤트를 삭제합니다.</p>{deleteTarget.count>0?<><p>이미 지급된 배지와 지급 기록이 <strong>{deleteTarget.count}건</strong> 있습니다. 어떻게 처리할까요?</p><div className="form-actions"><button type="button" className="quiet" onClick={()=>setDeleteTarget(null)} disabled={saving}>취소</button><button type="button" className="quiet" onClick={()=>confirmDeleteEvent(false)} disabled={saving}>설정만 삭제 · 기록 보존</button><button type="button" className="primary" onClick={()=>confirmDeleteEvent(true)} disabled={saving}>{saving?'삭제 중…':'모두 삭제'}</button></div></>:<><p>지급된 배지 기록은 없습니다. 이벤트 설정을 삭제하시겠습니까?</p><div className="form-actions"><button type="button" className="quiet" onClick={()=>setDeleteTarget(null)} disabled={saving}>취소</button><button type="button" className="primary" onClick={()=>confirmDeleteEvent(false)} disabled={saving}>{saving?'삭제 중…':'이벤트 삭제'}</button></div></>}</section></div>}
     {milestoneModal&&<div className="reward-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setMilestoneModal(false)}}><section className="reward-modal reward-milestone-modal" role="dialog" aria-modal="true" aria-labelledby="milestone-modal-title"><div className="reward-modal-heading"><div><div className="eyebrow">POINT MILESTONE</div><h2 id="milestone-modal-title">{editingMilestone?'누적 포인트 보상 수정':'누적 포인트 보상 추가'}</h2></div><button type="button" className="quiet" onClick={()=>setMilestoneModal(false)}>닫기</button></div><form className="reward-event-form" onSubmit={saveMilestone}><div className="form-grid"><label>필요 포인트<input type="number" min="1" value={milestoneForm.points_required} onChange={e=>setMilestoneForm(v=>({...v,points_required:e.target.value}))} required/></label><label>보상 이름<input value={milestoneForm.reward_name} onChange={e=>setMilestoneForm(v=>({...v,reward_name:e.target.value}))} maxLength="80" required/></label><label className="wide reward-image-upload">보상 이미지 <small>PNG, JPG, WEBP · 2MB 이하</small><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>selectRewardImage(e.target.files?.[0]||null)}/>{rewardImagePreview&&<div className="reward-image-preview"><img src={rewardImagePreview} alt="보상 이미지 미리보기"/><button type="button" className="text-button" onClick={()=>{selectRewardImage(null);setRemoveRewardImage(true)}}>이미지 변경</button></div>}</label></div>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={()=>setMilestoneModal(false)}>취소</button><button className="primary" disabled={saving}>{saving?'저장 중…':'저장하기'}</button></div></form></section></div>}
   </section>
 }
