@@ -923,3 +923,50 @@ body:has(.page),body:has(.auth){
  border:1px solid #e8e3f0;border-radius:14px;background:#fff;
  box-shadow:0 12px 40px rgba(35,30,60,.18);text-align:center;
 }
+
+
+/* Reward UI consistency: event rows, history controls and child badge collection. */
+.reward-history-open-button{display:block;width:100%;max-width:none;box-sizing:border-box;margin:2px 0 4px}
+.reward-history-modal .reward-history-filters{margin-bottom:14px}
+.reward-history-close{display:flex;justify-content:flex-end;flex:0 0 auto;padding-top:12px;margin-top:8px;border-top:1px solid #f0edf5}
+.reward-milestone-row .reward-milestone-content{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+.reward-milestone-row .reward-milestone-content>strong{color:#58419f;font-size:14px;line-height:1.3}
+.reward-milestone-row .reward-milestone-art{display:flex;align-items:center;gap:10px;min-width:0}
+.reward-milestone-row .reward-milestone-art>span:last-child{color:#555a78;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.reward-single-event-admin .reward-event-admin-row{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:10px 12px}
+.reward-event-admin-content{display:grid;gap:8px;min-width:0}
+.reward-event-admin-art{display:flex;align-items:center;gap:10px;min-width:0}
+.reward-event-admin-art>div{display:grid;gap:4px;min-width:0}
+.reward-event-admin-art b{color:#555a78;font-size:13px;line-height:1.45}
+.reward-event-admin-art small{color:#9290a6;font-size:11px;line-height:1.5;white-space:normal}
+.reward-event-admin-meta{display:flex;flex-wrap:wrap;gap:7px}
+.reward-event-admin-meta span{padding:5px 8px;border-radius:8px;background:#f7f5fb;color:#77758f;font-size:10px}
+.reward-single-event-admin .reward-event-admin-row>.reward-event-admin-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0}
+.reward-single-event-admin .reward-event-admin-row .reward-event-grant-actions{display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap}
+.reward-single-event-admin .reward-event-admin-row .reward-event-manage-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.reward-add-button{display:block;width:100%;max-width:none;box-sizing:border-box;justify-self:stretch}
+.reward-image-upload{gap:12px}
+.reward-image-upload>small{font-size:12px;line-height:1.5}
+.reward-image-upload input[type=file]{margin-top:2px;font-size:13px}
+.reward-earned-badge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 12px;align-items:start}
+.reward-earned-badge{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;padding:4px 2px;border:0;border-radius:0;background:transparent;color:inherit;text-align:center;cursor:pointer}
+.reward-earned-badge:focus-visible{outline:2px solid #9b8ad8;outline-offset:4px;border-radius:8px}
+.reward-earned-badge .reward-collection-image,.reward-earned-badge .reward-image-placeholder{width:96px;height:96px}
+.reward-earned-badge>b{color:#555a78;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.reward-earned-badge>small:not(.reward-milestone-achieved){color:#9290a6;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.reward-badge-modal{display:grid;justify-items:center;gap:14px;width:min(100%,440px)}
+.reward-badge-modal .reward-modal-heading{width:100%;margin-bottom:0}
+.reward-badge-large-image{display:block;width:min(68vw,250px);height:min(68vw,250px);object-fit:contain;border-radius:18px;background:#f8f6fc}
+.reward-badge-large-placeholder{display:grid;place-items:center;width:min(68vw,250px);height:min(68vw,250px);border:1px dashed #d9d2e8;border-radius:18px;background:#faf9fc;color:#9a95aa;font-size:13px}
+.reward-badge-modal-copy{display:grid;justify-items:center;gap:5px;text-align:center}
+.reward-badge-modal-copy>b{color:#6d58bd;font-size:16px;font-weight:800}
+.reward-badge-modal-copy>strong{color:#383c5a;font-size:18px}
+.reward-badge-modal-copy>p{margin:0;color:#77758f;font-size:13px;line-height:1.6}
+@media(max-width:560px){
+ .reward-single-event-admin .reward-event-admin-row{grid-template-columns:minmax(0,1fr) auto;padding:9px}
+ .reward-single-event-admin .reward-event-admin-row>.reward-event-admin-actions{align-items:flex-start;flex-direction:column}
+ .reward-single-event-admin .reward-event-admin-row .reward-event-manage-actions{align-self:flex-end;margin-left:0}
+ .reward-earned-badge-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
+ .reward-earned-badge .reward-collection-image,.reward-earned-badge .reward-image-placeholder{width:84px;height:84px}
+ .reward-history-open-button,.reward-add-button{width:100%}
+}
