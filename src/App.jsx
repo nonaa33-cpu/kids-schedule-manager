@@ -271,6 +271,7 @@ function RewardsAdmin({children,userId}){
     e.preventDefault();
     setSaving(true);setError('');setNotice('');
     let uploadedPath=null;
+    let eventSaved=false;
     try{
       if(imageFile){
         const ext=imageFile.type==='image/jpeg'?'jpg':imageFile.type.split('/')[1];
@@ -284,10 +285,25 @@ function RewardsAdmin({children,userId}){
         ? await supabase.from('reward_events').update(payload).eq('id',editingEvent.id).eq('user_id',userId)
         : await supabase.from('reward_events').insert(payload);
       if(result.error)throw result.error;
-      setNotice(editingEvent?'이벤트 내용을 수정했습니다.':'이벤트 보상을 등록했습니다.');
+      eventSaved=true;
+      let successMessage=editingEvent?'이벤트 내용을 수정했습니다.':'이벤트 보상을 등록했습니다.';
+      if(editingEvent){
+        const {error:awardSyncError}=await supabase.from('reward_event_awards').update({
+          reward_name:rewardName,
+          reward_image_path:payload.reward_image_path,
+          reward_description:rewardDescription
+        }).eq('event_id',editingEvent.id).eq('user_id',userId);
+        if(awardSyncError){
+          console.error('이미 지급된 이벤트 배지 동기화 실패:',awardSyncError);
+          successMessage='이벤트는 수정했지만 이미 지급된 배지 정보 갱신은 실패했습니다. 다시 저장해 주세요.';
+        }else{
+          successMessage='이벤트와 이미 지급된 배지 정보를 수정했습니다.';
+        }
+      }
+      setNotice(successMessage);
       setModalOpen(false);resetEventForm();await load();
     }catch(err){
-      if(uploadedPath)await supabase.storage.from('reward-assets').remove([uploadedPath]);
+      if(uploadedPath&&!eventSaved)await supabase.storage.from('reward-assets').remove([uploadedPath]);
       console.error(err);setError(editingEvent?'이벤트를 수정하지 못했습니다. 입력 내용과 권한을 확인해 주세요.':'이벤트를 등록하지 못했습니다. 이미지 형식과 입력 내용, 권한을 확인해 주세요.');
     }finally{setSaving(false)}
   }
