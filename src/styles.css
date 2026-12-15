@@ -893,3 +893,24 @@ body:has(.page),body:has(.auth){
 .reward-single-event-admin .reward-event-admin-card{border:1px solid #f0edf5;border-radius:12px;padding:12px;}
 .reward-single-event-admin>.quiet{justify-self:start;}
 @media(max-width:560px){.reward-milestone-row{min-height:62px;padding:3px 8px;}.reward-milestone-row .reward-milestone-image,.reward-milestone-row .reward-image-placeholder{width:54px;height:54px;flex-basis:54px;}.reward-character .reward-collection-image,.reward-character .reward-image-placeholder{width:84px;height:84px;}.reward-character .reward-milestone-achieved{font-size:13px;}}
+
+
+/* Monthly reward popup alignment and event reward administration layout */
+.reward-milestone-modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.reward-milestone-modal .form-grid>label{min-width:0;align-self:start}
+.reward-milestone-modal .form-grid>label>input{width:100%;box-sizing:border-box}
+.reward-single-event-admin .reward-event-admin-card{display:grid;gap:10px}
+.reward-single-event-admin .reward-event-admin-meta{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:7px}
+.reward-single-event-admin .reward-event-admin-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.reward-single-event-admin .reward-event-grant-actions,.reward-single-event-admin .reward-event-manage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reward-single-event-admin .reward-event-grant-actions{justify-content:flex-start}
+.reward-single-event-admin .reward-event-manage-actions{justify-content:flex-end;margin-left:auto}
+.reward-alert-backdrop{z-index:1200}
+.reward-alert-modal{width:min(100%,420px)}
+.reward-alert-modal .form-actions{justify-content:flex-end}
+@media(max-width:560px){
+ .reward-milestone-modal .form-grid{grid-template-columns:minmax(0,1fr)}
+ .reward-single-event-admin .reward-event-admin-meta{justify-content:flex-end}
+ .reward-single-event-admin .reward-event-admin-actions{align-items:flex-start;flex-direction:column}
+ .reward-single-event-admin .reward-event-manage-actions{margin-left:0;align-self:flex-end}
+}
