@@ -837,14 +837,14 @@ body:has(.page),body:has(.auth){
 .child-page .child-navigation{display:flex;align-items:stretch;gap:8px;margin:10px 0 16px;min-width:0}
 .child-page .child-navigation .child-tabs-sections{flex:1 1 auto;min-width:0;margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .child-page .child-navigation .child-tabs-sections button{min-width:0}
-.child-page .child-collection-button{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;padding:0 13px;border:1px solid #d9e9dc;border-radius:12px;background:#edf7ef;color:#477653;font-size:13px;font-weight:800;white-space:nowrap}
+.child-page .child-collection-button{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:6px;padding:0 13px;border:1px solid #d9e9dc;border-radius:12px;background:#edf7ef;color:#477653;font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .child-page .child-collection-button.active{background:#dcefe1;border-color:#8eb99a;box-shadow:inset 0 0 0 1px #8eb99a;color:#356545}
-.child-page .child-collection-button>span:first-child{font-size:15px}
+.child-page .child-collection-button>span:first-child{font-size:inherit}
 @media(max-width:560px){
  .child-page .child-navigation{gap:6px}
  .child-page .child-navigation .child-tabs-sections{gap:5px}
  .child-page .child-navigation .child-tabs-sections button{padding:0 3px;font-size:12px}
- .child-page .child-collection-button{gap:4px;padding:0 9px;font-size:12px}
+ .child-page .child-collection-button{gap:4px;padding:0 9px;font-size:12px;font-weight:700}
 }
 
 /* Unified reward history and monthly reward popup */
