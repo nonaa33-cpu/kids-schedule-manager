@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {configured,supabase} from './lib/supabase.js';
 import {syncScheduleOccurrences,localDateString} from './lib/occurrences.js';
 
@@ -231,17 +231,17 @@ function RewardsAdmin({children,userId}){
   const [events,setEvents]=useState([]),[wallets,setWallets]=useState([]),[awards,setAwards]=useState([]),[history,setHistory]=useState([]),[milestones,setMilestones]=useState([]),[monthlySetting,setMonthlySetting]=useState(null),[monthlyAwards,setMonthlyAwards]=useState([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [modalOpen,setModalOpen]=useState(false),[editingEvent,setEditingEvent]=useState(null),[imageFile,setImageFile]=useState(null),[imagePreview,setImagePreview]=useState(''),[removeExistingImage,setRemoveExistingImage]=useState(false);
-  const [historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false);
+  const [historyOpen,setHistoryOpen]=useState(false),[historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false),[monthlyModal,setMonthlyModal]=useState(false);
   const [milestoneForm,setMilestoneForm]=useState({points_required:'',reward_name:'',reward_emoji:'🎁'}),[monthlyForm,setMonthlyForm]=useState({reward_name:'꾸준한 실천상',reward_emoji:'🏅',reward_description:''});
   const [form,setForm]=useState(()=>({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'}));
-  const historyStart=subtractMonths(today(),3);
+  
   async function load(){
     setLoading(true);setError('');
     const [e,w,a,h,m,ms,ma]=await Promise.all([
       supabase.from('reward_events').select('*').order('created_at',{ascending:false}),
       supabase.from('reward_wallets').select('child_id,total_points'),
       supabase.from('reward_event_awards').select('id,child_id,event_id,awarded_at,reward_name,reward_emoji,reward_image_path'),
-      supabase.from('daily_reward_awards').select('id,child_id,reward_date,completion_rate,completed_count,total_count,points').gte('reward_date',historyStart).order('reward_date',{ascending:false}),
+      supabase.from('daily_reward_awards').select('id,child_id,reward_date,completion_rate,completed_count,total_count,points').order('reward_date',{ascending:true}),
       supabase.from('reward_milestones').select('*').order('points_required'),
       supabase.from('monthly_reward_settings').select('*').eq('user_id',userId).maybeSingle(),
       supabase.from('monthly_reward_awards').select('*').eq('user_id',userId).order('reward_month',{ascending:false})
@@ -302,13 +302,13 @@ function RewardsAdmin({children,userId}){
     const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
     setSaving(false);
     if(saveError)setError('월간 정기 보상을 저장하지 못했습니다.');
-    else{setNotice('월간 정기 보상을 저장했습니다.');await load()}
+    else{setNotice('월간 보상을 저장했습니다.');setMonthlyModal(false);await load()}
   }
   async function toggleMonthlyReward(){
     const nextActive=!(monthlySetting?.is_active??true);
     const payload={user_id:userId,is_active:nextActive,threshold:70,active_from:nextActive?today():(monthlySetting?.active_from||today()),reward_name:monthlyForm.reward_name.trim()||'꾸준한 실천상',reward_emoji:monthlyForm.reward_emoji.trim()||'🏅',reward_description:monthlyForm.reward_description.trim()||null};
     const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
-    if(saveError)setError('월간 정기 보상 상태를 변경하지 못했습니다.');else await load();
+    if(saveError)setError('월간 보상 상태를 변경하지 못했습니다.');else await load();
   }
   async function saveMilestone(e){
     e.preventDefault();setSaving(true);setError('');setNotice('');
