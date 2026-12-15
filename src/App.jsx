@@ -360,14 +360,14 @@ function RewardsAdmin({children,userId}){
           if(!milestone.is_active||reached.has(milestone.id))continue;
           if(before<Number(milestone.points_required)&&points>=Number(milestone.points_required)){
             reached.add(milestone.id);
-            result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:row.reward_date,title:'누적 포인트 보상',name:milestone.reward_name,emoji:milestone.reward_emoji||'🎁',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
+            result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:row.reward_date,title:'누적 포인트 보상',name:milestone.reward_name,emoji:'',image:milestone.reward_image_path?imageUrl(milestone.reward_image_path):'',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
           }
         }
       }
       const wallet=wallets.find(item=>item.child_id===child.id);
       for(const milestone of milestones){
         if(!milestone.is_active||reached.has(milestone.id)||Number(wallet?.total_points||0)<Number(milestone.points_required))continue;
-        result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:'',title:'누적 포인트 보상',name:milestone.reward_name,emoji:milestone.reward_emoji||'🎁',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
+        result.push({id:'milestone-'+child.id+'-'+milestone.id,child_id:child.id,date:'',title:'누적 포인트 보상',name:milestone.reward_name,emoji:'',image:milestone.reward_image_path?imageUrl(milestone.reward_image_path):'',detail:milestone.points_required.toLocaleString('ko-KR')+' P 달성',value:'해금'});
       }
     }
     return result;
