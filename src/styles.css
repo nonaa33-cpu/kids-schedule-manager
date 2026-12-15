@@ -881,3 +881,15 @@ body:has(.page),body:has(.auth){
 .reward-wallet-card>*{justify-self:center;text-align:center}
 .reward-wallet-card .reward-wallet-points{width:100%;text-align:center}
 @media(max-width:560px){.reward-wallet-card{align-content:center}}
+
+
+/* Reward artwork scale-up while preserving compact admin row height. */
+.reward-milestone-row{min-height:66px;padding:4px 12px;}
+.reward-milestone-row .reward-milestone-image,.reward-milestone-row .reward-image-placeholder{width:58px;height:58px;flex-basis:58px;}
+.reward-milestone-row>div:first-child{gap:10px;}
+.reward-character .reward-collection-image,.reward-character .reward-image-placeholder{width:96px;height:96px;}
+.reward-character .reward-milestone-achieved{color:#6d58bd;font-size:14px;font-weight:800;line-height:1.35;}
+.reward-single-event-admin>.reward-milestone-list{gap:8px;}
+.reward-single-event-admin .reward-event-admin-card{border:1px solid #f0edf5;border-radius:12px;padding:12px;}
+.reward-single-event-admin>.quiet{justify-self:start;}
+@media(max-width:560px){.reward-milestone-row{min-height:62px;padding:3px 8px;}.reward-milestone-row .reward-milestone-image,.reward-milestone-row .reward-image-placeholder{width:54px;height:54px;flex-basis:54px;}.reward-character .reward-collection-image,.reward-character .reward-image-placeholder{width:84px;height:84px;}.reward-character .reward-milestone-achieved{font-size:13px;}}
