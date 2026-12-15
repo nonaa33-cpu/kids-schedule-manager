@@ -914,3 +914,12 @@ body:has(.page),body:has(.auth){
  .reward-single-event-admin .reward-event-admin-actions{align-items:flex-start;flex-direction:column}
  .reward-single-event-admin .reward-event-manage-actions{margin-left:0;align-self:flex-end}
 }
+
+/* App-wide notification messages use floating popup presentation. */
+.page>.error.notice,.page>.error:not(.reward-alert-modal .error),.page>.success,
+.child-page .error:not(.reward-alert-modal .error),.child-page .success{
+ position:fixed;z-index:1250;top:18px;left:50%;transform:translateX(-50%);
+ width:min(calc(100% - 32px),440px);margin:0;padding:14px 18px;
+ border:1px solid #e8e3f0;border-radius:14px;background:#fff;
+ box-shadow:0 12px 40px rgba(35,30,60,.18);text-align:center;
+}
