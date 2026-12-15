@@ -324,6 +324,27 @@ Deno.serve(async (req: Request) => {
     if (action === "child_rewards") {
       await evaluateRewardEvents(admin, userId, childId);
       await evaluateMonthlyCompletionReward(admin, userId, childId);
+
+      // Keep previously awarded event badges in sync with the current event artwork and copy.
+      const { data: existingEventAwards, error: existingAwardsError } = await admin.from("reward_event_awards")
+        .select("event_id").eq("user_id", userId).eq("child_id", childId);
+      if (existingAwardsError) console.error("event award lookup for sync failed:", existingAwardsError.message);
+      const awardedEventIds = [...new Set((existingEventAwards ?? []).map((row: any) => row.event_id).filter(Boolean))];
+      if (awardedEventIds.length) {
+        const { data: currentEvents, error: currentEventsError } = await admin.from("reward_events")
+          .select("id,reward_name,reward_image_path,reward_description")
+          .eq("user_id", userId).in("id", awardedEventIds);
+        if (currentEventsError) console.error("current event lookup for badge sync failed:", currentEventsError.message);
+        for (const event of currentEvents ?? []) {
+          const { error: syncError } = await admin.from("reward_event_awards").update({
+            reward_name: event.reward_name,
+            reward_image_path: event.reward_image_path,
+            reward_description: event.reward_description,
+          }).eq("user_id", userId).eq("child_id", childId).eq("event_id", event.id);
+          if (syncError) console.error("event badge sync failed:", syncError.message);
+        }
+      }
+
       const historyStart = subtractMonths(seoulDate(), 3);
       const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestonePointHistory, error: milestonePointError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
