@@ -276,7 +276,7 @@ function RewardsAdmin({children,userId}){
         if(uploadError)throw uploadError;
       }
       const grantMode=form.condition_type==='manual'?'manual':form.grant_mode;
-      const payload={user_id:userId,title:form.title.trim(),description:form.description.trim()||null,child_scope:form.child_scope,condition_type:form.condition_type,condition_value:Math.max(1,Number(form.condition_value)||1),subject:form.subject||null,reward_name:form.reward_name.trim(),reward_emoji:'🏅',reward_image_path:uploadedPath||(removeExistingImage?null:editingEvent?.reward_image_path)||null,reward_description:form.reward_description.trim()||null,grant_mode:grantMode};
+      const payload={user_id:userId,title:form.title.trim(),description:form.description.trim()||null,child_scope:['SB','SJ'],condition_type:form.condition_type,condition_value:Math.max(1,Number(form.condition_value)||1),subject:form.subject||null,reward_name:form.reward_name.trim(),reward_emoji:'🏅',reward_image_path:uploadedPath||(removeExistingImage?null:editingEvent?.reward_image_path)||null,reward_description:form.reward_description.trim()||null,grant_mode:grantMode};
       const result=editingEvent
         ? await supabase.from('reward_events').update(payload).eq('id',editingEvent.id).eq('user_id',userId)
         : await supabase.from('reward_events').insert(payload);
