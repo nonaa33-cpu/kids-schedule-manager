@@ -846,3 +846,16 @@ body:has(.page),body:has(.auth){
  .child-page .child-navigation .child-tabs-sections button{padding:0 3px;font-size:12px}
  .child-page .child-collection-button{gap:4px;padding:0 9px;font-size:12px}
 }
+
+/* Unified reward history and monthly reward popup */
+.reward-admin-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.reward-monthly-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px;border:1px solid #f0edf5;border-radius:12px}
+.reward-monthly-summary>span:nth-child(2){color:#555a78;font-size:13px;font-weight:800;flex:1}
+.reward-history-filters{display:flex;gap:7px;flex-wrap:wrap;flex:0 0 auto}
+.reward-history-filters button{padding:7px 12px;border:1px solid #e8e3f0;border-radius:999px;background:#fff;color:#77758f;font-size:12px;font-weight:800;cursor:pointer}
+.reward-history-filters button.active{background:#eee9fb;border-color:#d8cff3;color:#5d4aa2}
+.reward-history-item-main{display:flex;align-items:center;gap:10px;min-width:0}
+.reward-history-item-main>span,.reward-history-item-main>img{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;object-fit:contain;border-radius:10px;background:#f7f5fb;font-size:19px}
+.reward-history-item-main>div{display:grid;gap:3px;min-width:0}
+.reward-history-modal .reward-history-list{flex:1 1 auto}
+@media(max-width:560px){.reward-admin-heading-actions{width:100%}.reward-monthly-summary{align-items:flex-start}.reward-monthly-summary .reward-event-admin-actions{width:100%;justify-content:flex-start}}
