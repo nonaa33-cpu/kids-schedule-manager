@@ -320,10 +320,6 @@ function RewardsAdmin({children,userId}){
       const payload={user_id:userId,is_active:monthlySetting?.is_active??true,threshold:70,active_from:monthlySetting?.active_from||today(),reward_name:monthlyForm.reward_name.trim(),reward_emoji:'',reward_image_path:uploadedPath||(removeRewardImage?null:monthlySetting?.reward_image_path)||null,reward_description:monthlyForm.reward_description.trim()||null};
       const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
       if(saveError)throw saveError;
-      if(payload.reward_image_path&&!monthlySetting?.reward_image_path){
-        const {error:historyImageError}=await supabase.from('monthly_reward_awards').update({reward_image_path:payload.reward_image_path}).eq('user_id',userId).is('reward_image_path',null);
-        if(historyImageError)console.warn('기존 월간 보상 이미지 연결 실패:',historyImageError.message);
-      }
       setNotice('월간 보상을 저장했습니다.');setMonthlyModal(false);setRewardImageFile(null);await load();
     }catch(err){if(uploadedPath)await supabase.storage.from('reward-assets').remove([uploadedPath]);console.error(err);setError('월간 보상을 저장하지 못했습니다. 이미지 파일과 입력 내용을 확인해 주세요.')}
     finally{setSaving(false)}
