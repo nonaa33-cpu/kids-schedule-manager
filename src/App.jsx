@@ -110,7 +110,7 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 
 function ChildApp(){
  const [children,setChildren]=useState([]),[childId,setChildId]=useState('SB'),[tab,setTab]=useState('today');
- const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[]});
+ const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[]}),[selectedBadge,setSelectedBadge]=useState(null);
  const requestRef=useRef(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(false),[subject,setSubject]=useState(''),[noteTitle,setNoteTitle]=useState(''),[content,setContent]=useState(''),[noteModal,setNoteModal]=useState(false),[editingNote,setEditingNote]=useState(null),[noteBusy,setNoteBusy]=useState(false);
  const date=localDateString(),weekStart=mondayOf(date),weekEnd=addDays(weekStart,6);
@@ -149,6 +149,12 @@ function ChildApp(){
  const completedItems=items.filter(item=>item.status==='completed'&&item.scheduled_date===date);
  const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+ const earnedBadges=useMemo(()=>{
+  const pointBadges=rewardInfo.milestones.map(item=>({id:'point-'+item.id,type:'point',name:item.reward_name,description:'',image:item.reward_image_path,acquiredAt:item.unlocked_at||'',points:item.points_required}));
+  const monthlyBadges=rewardInfo.monthly_awards.map(item=>({id:'monthly-'+item.id,type:'monthly',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||item.reward_month||''}));
+  const eventBadges=rewardInfo.event_awards.map(item=>({id:'event-'+item.id,type:'event',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||''}));
+  return [...pointBadges,...monthlyBadges,...eventBadges].sort((a,b)=>b.acquiredAt.localeCompare(a.acquiredAt)||(b.points||0)-(a.points||0));
+ },[rewardInfo]);
  return <main className="child-page">
   <header className="child-brand"><div className="child-brand-title"><p className="child-brand-subtitle">조금씩, 꾸준히</p><h1>내가 만드는 하루 <span aria-hidden="true">✨</span></h1></div></header>
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
@@ -157,7 +163,7 @@ function ChildApp(){
     <nav className="child-tabs child-tabs-sections" aria-label="학습 화면 선택">
      {[['today','오늘'],['week','일주일'],['notes','배움노트']].map(([v,label])=><button type="button" key={v} className={tab===v?'active':''} aria-pressed={tab===v} onClick={()=>setTab(v)}>{label}</button>)}
     </nav>
-    <button type="button" className={'child-collection-button'+(tab==='collection'?' active':'')} aria-pressed={tab==='collection'} onClick={()=>setTab('collection')}><span aria-hidden="true">🏆</span><span>컬렉션</span></button>
+    <button type="button" className={'child-collection-button'+(tab==='collection'?' active':'')} aria-pressed={tab==='collection'} onClick={()=>setTab('collection')}><span>컬렉션</span></button>
    </div>
    {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
    {loading?<section className="child-card"><p className="empty">불러오는 중이에요…</p></section>:<>
@@ -206,21 +212,18 @@ function ChildApp(){
     {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>배움노트</h2><button type="button" className="primary note-add-button" onClick={()=>openNoteEditor()}>+ 배움노트 작성</button></div><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.title||'배움노트'}</b><p>{n.content}</p><div className="child-note-actions"><span className="child-note-subject-tag">{n.subject}</span><button type="button" className="text-button" onClick={()=>openNoteEditor(n)}>수정</button><button type="button" className="text-button danger-text" onClick={()=>deleteNote(n)}>삭제</button></div></article>)}</div></section>}{tab==='collection'&&<section className="child-card child-rewards-card">
       <div className="child-section-title"><div><h2>나의 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
-      <div className="reward-collection-section"><h3>누적 포인트 보상</h3><div className="reward-character-grid">
-        {rewardInfo.milestones.map(item=><article className="reward-character unlocked" key={item.id}>{item.reward_image_path?<img className="reward-collection-image" src={supabase.storage.from('reward-assets').getPublicUrl(item.reward_image_path).data.publicUrl} alt="획득한 보상"/>:<span className="reward-image-placeholder">이미지 미등록</span>}<small className="reward-milestone-achieved">{item.points_required.toLocaleString('ko-KR')}점 달성</small></article>)}
-        {rewardInfo.total_points===0&&<p className="empty">첫 포인트를 모으면 기본 캐릭터를 만날 수 있어요!</p>}
-      </div></div>
-      <div className="reward-collection-section"><h3>월간 보상</h3>
-        {rewardInfo.monthly_awards.length===0?<p className="empty">아직 받은 월간 보상이 없어요. 매달 꾸준히 실천해 보세요!</p>:<div className="reward-character-grid">{rewardInfo.monthly_awards.map(item=><article className="reward-character unlocked" key={item.id}>{item.reward_image_path?<img className="reward-collection-image" src={supabase.storage.from('reward-assets').getPublicUrl(item.reward_image_path).data.publicUrl} alt="월간 보상 이미지"/>:<span className="reward-image-placeholder">이미지 미등록</span>}<b>{item.reward_name}</b><small>{item.reward_month.slice(0,7)} · 이행률 {Number(item.completion_rate).toFixed(0)}%</small></article>)}</div>}
-      </div>
-      <div className="reward-collection-section"><h3>이벤트 보상 <span>{rewardInfo.event_awards.length}개</span></h3>
-        {rewardInfo.event_awards.length===0?<p className="empty reward-event-empty">아직 획득한 이벤트 보상이 없어요.<br/>특별한 도전을 기다려 보세요!</p>:<div className="reward-event-grid">{rewardInfo.event_awards.map(item=><article className="reward-event-item" key={item.id}>{item.reward_image_path?<img src={supabase.storage.from('reward-assets').getPublicUrl(item.reward_image_path).data.publicUrl} alt="보상 이미지"/>:<span>{item.reward_emoji||'🏅'}</span>}<div><b>{item.reward_name}</b><small>{item.event?.title||'특별 보상'} · {new Date(item.awarded_at).toLocaleDateString('ko-KR')}</small>{item.reward_description&&<p>{item.reward_description}</p>}</div></article>)}</div>}
+      <div className="reward-collection-section"><h3>획득한 배지 <span>{earnedBadges.length}개</span></h3>
+       {earnedBadges.length===0?<p className="empty reward-event-empty">아직 획득한 배지가 없어요.</p>:<div className="reward-earned-badge-grid">{earnedBadges.map(item=><button type="button" className="reward-earned-badge" key={item.id} onClick={()=>setSelectedBadge(item)}>
+        {item.image?<img className="reward-collection-image" src={supabase.storage.from('reward-assets').getPublicUrl(item.image).data.publicUrl} alt={item.name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
+        {item.type==='point'?<><small className="reward-milestone-achieved">{item.points.toLocaleString('ko-KR')}점 달성</small><b>{item.name}</b></>:<><b>{item.name}</b>{item.description&&<small>{item.description}</small>}</>}
+       </button>)}</div>}
       </div>
       <div className="reward-collection-section"><h3>포인트 적립 내역 <span>최근 3개월</span></h3>
         {rewardInfo.points_history.length===0?<p className="empty">아직 포인트 적립 내역이 없어요.</p>:<div className="reward-history-list">{rewardInfo.points_history.map(row=><div className="reward-history-row" key={row.id}><div><b>{row.reward_date}</b><small>완료 {row.completed_count}/{row.total_count} · 이행률 {Number(row.completion_rate).toFixed(0)}%</small></div><strong>+{row.points} P</strong></div>)}</div>}
       </div>
     </section>}
    </>}
+   {selectedBadge&&<div className="reward-modal-backdrop reward-badge-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedBadge(null)}}><section className="reward-modal reward-badge-modal" role="dialog" aria-modal="true" aria-label="획득한 배지"><div className="reward-modal-heading"><h2>{selectedBadge.type==='point'?'누적 포인트 보상':'획득한 배지'}</h2><button type="button" className="quiet" onClick={()=>setSelectedBadge(null)}>닫기</button></div>{selectedBadge.image?<img className="reward-badge-large-image" src={supabase.storage.from('reward-assets').getPublicUrl(selectedBadge.image).data.publicUrl} alt={selectedBadge.name}/>:<span className="reward-badge-large-placeholder">이미지 미등록</span>}{selectedBadge.type==='point'?<div className="reward-badge-modal-copy"><b>{selectedBadge.points.toLocaleString('ko-KR')}점 달성</b><strong>{selectedBadge.name}</strong></div>:<div className="reward-badge-modal-copy"><strong>{selectedBadge.name}</strong>{selectedBadge.description&&<p>{selectedBadge.description}</p>}</div>}</section></div>}
    {noteModal&&<div className="child-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeNoteEditor()}}><section className="child-note-modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-title"><div className="child-modal-heading"><h2 id="note-modal-title">{editingNote?'배움노트 수정':'배움노트 작성'}</h2><button type="button" className="quiet" onClick={closeNoteEditor}>닫기</button></div><form className="child-note-form" onSubmit={saveNote}><label>과목<select value={subject} onChange={e=>setSubject(e.target.value)} required><option value="">과목을 선택해 주세요</option>{SUBJECTS.map(value=><option key={value} value={value}>{value}</option>)}</select></label><label>제목 <small>선택</small><input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="오늘 배운 내용"/></label><label>오늘 배운 내용을 세 문장 이상 써 보세요.<small>줄 수가 아니라 문장 수를 기준으로 해요. 문장 끝에 마침표나 물음표를 붙여 주세요.</small><textarea rows="6" value={content} onChange={e=>setContent(e.target.value)} required placeholder={"오늘 무엇을 배웠나요?\n새롭게 알게 된 점은 무엇인가요?\n더 궁금한 점은 무엇인가요?"}/></label>{error&&<p className="error">{error}</p>}<div className="form-actions"><button type="button" className="quiet" onClick={closeNoteEditor}>취소</button><button className="primary" disabled={noteBusy}>{noteBusy?'저장 중…':editingNote?'수정하기':'저장하기'}</button></div></form></section></div>}
   </>}
  </main>;
