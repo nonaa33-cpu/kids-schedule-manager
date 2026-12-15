@@ -127,6 +127,62 @@ async function evaluateRewardEvents(admin: any, userId: string, childId: string)
   }
 }
 
+
+async function evaluateMonthlyCompletionReward(admin: any, userId: string, childId: string) {
+  const { data: setting, error: settingError } = await admin.from("monthly_reward_settings")
+    .select("*").eq("user_id", userId).eq("is_active", true).maybeSingle();
+  if (settingError || !setting) return;
+
+  const seoulToday = seoulDate();
+  const currentMonth = seoulToday.slice(0, 7) + "-01";
+  const createdParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit",
+  }).format(new Date(setting.created_at));
+  const createdMonth = createdParts + "-01";
+  const firstEligible = addDateDays(addDateDays(createdMonth, 32).slice(0, 7) + "-01", 0);
+  const lastClosedMonth = addDateDays(currentMonth, -1).slice(0, 7) + "-01";
+  if (firstEligible > lastClosedMonth) return;
+
+  let month = firstEligible;
+  while (month <= lastClosedMonth) {
+    const [year, monthNumber] = month.split("-").map(Number);
+    const nextMonth = new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
+    const monthEnd = addDateDays(nextMonth, -1);
+    const [{ count: totalCount, error: totalError }, { count: completedCount, error: completedError }] = await Promise.all([
+      admin.from("schedule_occurrences").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("child_id", childId)
+        .gte("scheduled_date", month).lte("scheduled_date", monthEnd).neq("status", "cancelled"),
+      admin.from("schedule_occurrences").select("id", { count: "exact", head: true })
+        .eq("user_id", userId).eq("child_id", childId)
+        .gte("scheduled_date", month).lte("scheduled_date", monthEnd).eq("status", "completed"),
+    ]);
+    if (totalError || completedError) {
+      console.error("monthly reward stats failed:", totalError?.message || completedError?.message);
+      return;
+    }
+    const total = totalCount ?? 0;
+    const completed = completedCount ?? 0;
+    if (total > 0) {
+      const rate = Math.round((completed / total) * 100);
+      if (rate >= Number(setting.threshold)) {
+        const { error: awardError } = await admin.from("monthly_reward_awards").upsert({
+          user_id: userId,
+          child_id: childId,
+          reward_month: month,
+          completion_rate: rate,
+          completed_count: completed,
+          total_count: total,
+          reward_name: setting.reward_name,
+          reward_emoji: setting.reward_emoji || "🏅",
+          reward_description: setting.reward_description,
+        }, { onConflict: "user_id,child_id,reward_month", ignoreDuplicates: true });
+        if (awardError) console.error("monthly reward award failed:", awardError.message);
+      }
+    }
+    month = nextMonth;
+  }
+}
+
 async function settleDailyReward(
   admin: any,
   userId: string,
@@ -262,8 +318,9 @@ Deno.serve(async (req: Request) => {
 
     if (action === "child_rewards") {
       await evaluateRewardEvents(admin, userId, childId);
+      await evaluateMonthlyCompletionReward(admin, userId, childId);
       const historyStart = subtractMonths(seoulDate(), 3);
-      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestones, error: milestoneError }] = await Promise.all([
+      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
         admin.from("reward_event_awards").select("id,awarded_at,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
           .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
@@ -272,10 +329,12 @@ Deno.serve(async (req: Request) => {
           .order("reward_date", { ascending: false }),
         admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path")
           .eq("user_id", userId).eq("is_active", true).order("points_required"),
+        admin.from("monthly_reward_awards").select("id,reward_month,completion_rate,completed_count,total_count,reward_name,reward_emoji,reward_description,awarded_at")
+          .eq("user_id", userId).eq("child_id", childId).order("reward_month", { ascending: false }),
       ]);
       const earnedMilestones = (milestones ?? []).filter((item: any) => item.points_required <= (wallet?.total_points ?? 0));
-      if (awardsError || historyError || milestoneError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
-      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: earnedMilestones });
+      if (awardsError || historyError || milestoneError || monthlyAwardsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: earnedMilestones, monthly_awards: monthlyAwards ?? [] });
     }
 
     if (action === "child_today") {
