@@ -1137,3 +1137,15 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
   min-height:0;
   box-sizing:border-box;
 }
+
+
+/* Give child reward badges more room on mobile: three tiles per row. */
+@media(max-width:560px){
+  .reward-collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+  .reward-month-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .reward-collection-tile>img,
+  .reward-collection-tile>.reward-image-placeholder{
+    width:96px;
+    height:96px;
+  }
+}
