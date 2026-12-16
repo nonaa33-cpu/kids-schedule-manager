@@ -360,6 +360,26 @@ function RewardsAdmin({children,userId}){
         const type=collectionForm.collection_type;
         const nextOrder=Math.max(0,...collections.filter(x=>x.collection_type===type).map(x=>Number(x.sort_order)||0))+1;
         result=await supabase.from('reward_collections').insert({user_id:userId,collection_type:type,name,is_active:true,sort_order:nextOrder}).select('id,name').single();
+        if(result.error)throw result.error;
+        if(type==='point'){
+          const pointOffsets=[5,80,170,270,380,490,610,730,860,1000];
+          const firstPoint=(nextOrder-1)*1000;
+          const milestoneRows=pointOffsets.map((offset,index)=>({
+            user_id:userId,
+            points_required:firstPoint+offset,
+            reward_name:'누적 포인트 보상 '+(index+1),
+            reward_emoji:'',
+            reward_image_path:null,
+            is_active:true,
+            sort_order:(nextOrder-1)*10+index+1,
+            collection_id:result.data.id
+          }));
+          const {error:milestoneCreateError}=await supabase.from('reward_milestones').insert(milestoneRows);
+          if(milestoneCreateError){
+            await supabase.from('reward_collections').delete().eq('id',result.data.id).eq('user_id',userId);
+            throw milestoneCreateError;
+          }
+        }
       }
       if(result.error)throw result.error;
       if(!result.data?.id)throw new Error('저장된 컬렉션을 확인할 수 없습니다.');
