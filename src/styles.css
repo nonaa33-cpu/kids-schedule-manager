@@ -1149,3 +1149,55 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
     height:96px;
   }
 }
+
+
+/* Child collection badges: clean, borderless presentation. */
+.child-page .reward-collection-tile,
+.child-page .reward-collection-unlocked,
+.child-page .reward-collection-locked{
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.child-page .reward-collection-locked>img{opacity:.72}
+
+/* Collection badge management dialog. */
+.reward-collection-name-button{
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#555a78;
+  font:inherit;
+  font-size:13px;
+  font-weight:800;
+  text-align:left;
+  cursor:pointer;
+}
+.reward-collection-name-button:hover{text-decoration:underline}
+.reward-collection-badges-modal{max-width:620px}
+.reward-collection-badge-admin-list{display:grid;gap:8px;max-height:min(60vh,560px);overflow:auto}
+.reward-collection-badge-admin-list>article{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid #efedf4;
+  border-radius:12px;
+  background:#fff;
+}
+.reward-collection-badge-admin-main{display:flex;align-items:center;gap:11px;min-width:0}
+.reward-collection-badge-admin-main>img,
+.reward-collection-badge-admin-main>.reward-image-placeholder{
+  display:grid;
+  place-items:center;
+  flex:0 0 54px;
+  width:54px;
+  height:54px;
+  object-fit:contain;
+  border-radius:9px;
+  background:#f8f7fa;
+}
+.reward-collection-badge-admin-main>div{display:grid;gap:4px;min-width:0}
+.reward-collection-badge-admin-main b{color:#555a78;font-size:12px;overflow-wrap:anywhere}
+.reward-collection-badge-admin-main small{color:#9695a9;font-size:10px}
