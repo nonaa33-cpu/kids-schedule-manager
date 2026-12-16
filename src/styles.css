@@ -1033,3 +1033,24 @@ body:has(.page),body:has(.auth){
 @media(max-width:899px){
   .child-page .child-week-days{column-count:1;}
 }
+
+
+/* Restore breathing room and balance the progress mascot after isolating task cards. */
+.child-page .child-progress{
+  margin:0 0 18px;
+}
+.child-page .child-progress-track{
+  margin:0 15px;
+}
+.child-page .child-progress-mascot{
+  font-size:22px;
+}
+.child-page .child-progress-mascot.celebrated{
+  font-size:26px;
+}
+@media(max-width:759px){
+  .child-page .child-progress{margin-bottom:16px;}
+  .child-page .child-progress-track{margin:0 12px;}
+  .child-page .child-progress-mascot{font-size:21px;}
+  .child-page .child-progress-mascot.celebrated{font-size:25px;}
+}
