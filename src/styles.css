@@ -979,3 +979,16 @@ body:has(.page),body:has(.auth){
 /* Preserve explicit /n line breaks in reward names and descriptions. */
 .reward-text-lines{white-space:pre-line}
 .reward-event-admin-art b,.reward-event-admin-art small{overflow-wrap:anywhere}
+
+
+/* Child task cards: keep action buttons aligned across equal-height grid cards. */
+.child-page .child-task{display:flex;flex-direction:column;align-items:stretch;}
+.child-page .child-task-actions{margin-top:auto;padding-top:18px;}
+.child-page .child-week-day-past{padding:0;overflow:hidden;}
+.child-page .child-week-day-past>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;}
+.child-page .child-week-day-past>summary::-webkit-details-marker{display:none;}
+.child-page .child-week-day-past>summary::after{content:'⌄';flex:0 0 auto;color:var(--violet-deep);font-size:18px;transition:transform .15s;}
+.child-page .child-week-day-past[open]>summary::after{transform:rotate(180deg);}
+.child-page .child-week-day-past>summary h3{margin:0;}
+.child-page .child-week-day-past>summary span{margin-left:auto;color:var(--ink-faint);font-size:11px;white-space:nowrap;}
+.child-page .child-week-day-past>.child-week-list{padding:0 12px 12px;}
