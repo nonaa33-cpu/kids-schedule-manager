@@ -1063,7 +1063,7 @@ body:has(.page),body:has(.auth){
 .reward-collection-heading h3{margin:0;color:#383c5a;font-family:'Jua','Noto Sans KR',sans-serif;font-size:19px;font-weight:400}
 .reward-collection-heading small{color:#9290a6;font-size:11px;line-height:1.5}
 .reward-collection-heading>strong{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:#f1eef8;color:#6654a2;font-size:12px;font-variant-numeric:tabular-nums}
-.reward-collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start}
+.reward-collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch}
 .reward-collection-tile{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;padding:9px 6px;border:1px solid #ece8f3;border-radius:14px;background:#fff;color:inherit;text-align:center}
 button.reward-collection-tile{cursor:pointer}
 button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-offset:3px}
@@ -1128,4 +1128,12 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
     width:84px;
     height:84px;
   }
+}
+
+
+/* Match badge tile heights within each grid row, even when names wrap. */
+.reward-collection-grid>.reward-collection-tile{
+  height:100%;
+  min-height:0;
+  box-sizing:border-box;
 }
