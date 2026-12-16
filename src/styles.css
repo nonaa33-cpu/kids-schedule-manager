@@ -1106,3 +1106,26 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
  .reward-collection-admin-row{gap:7px;padding:10px}
  .reward-collection-admin-heading{align-items:flex-start;flex-wrap:wrap}
 }
+
+
+/* Keep every child collection badge in an identical square image frame. */
+.reward-collection-tile>img,
+.reward-collection-tile>.reward-image-placeholder{
+  width:96px;
+  height:96px;
+  max-width:100%;
+  aspect-ratio:auto;
+  box-sizing:border-box;
+  object-fit:contain;
+  flex:none;
+}
+.reward-collection-tile>img{
+  display:block;
+}
+@media(max-width:560px){
+  .reward-collection-tile>img,
+  .reward-collection-tile>.reward-image-placeholder{
+    width:84px;
+    height:84px;
+  }
+}
