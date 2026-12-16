@@ -310,6 +310,36 @@ function RewardsAdmin({children,userId}){
     setLoading(false);
   }
   useEffect(()=>{load()},[]);
+  function openCreateCollection(type='monthly'){
+    setEditingCollection(null);
+    setCollectionForm({collection_type:type,name:type==='point'?'누적 포인트 컬렉션 '+(collections.filter(x=>x.collection_type==='point').length+1):type==='monthly'?'새 월간 컬렉션':'새 이벤트 컬렉션'});
+    setError('');setNotice('');setCollectionModal(true);
+  }
+  function openEditCollection(collection){
+    setEditingCollection(collection);setCollectionForm({collection_type:collection.collection_type,name:collection.name});
+    setError('');setNotice('');setCollectionModal(true);
+  }
+  async function saveCollection(e){
+    e.preventDefault();const name=collectionForm.name.trim();if(!name){setError('컬렉션 이름을 입력해 주세요.');return}
+    setSaving(true);setError('');setNotice('');
+    try{
+      let result;
+      if(editingCollection){
+        result=await supabase.from('reward_collections').update({name,updated_at:new Date().toISOString()}).eq('id',editingCollection.id).eq('user_id',userId);
+      }else{
+        const type=collectionForm.collection_type;
+        const nextOrder=Math.max(0,...collections.filter(x=>x.collection_type===type).map(x=>Number(x.sort_order)||0))+1;
+        result=await supabase.from('reward_collections').insert({user_id:userId,collection_type:type,name,is_active:true,sort_order:nextOrder});
+      }
+      if(result.error)throw result.error;
+      setCollectionModal(false);setEditingCollection(null);setNotice(editingCollection?'컬렉션 이름을 수정했습니다.':'컬렉션을 생성했습니다.');await load();
+    }catch(err){console.error(err);setError('컬렉션을 저장하지 못했습니다. 이름과 권한을 확인해 주세요.')}
+    finally{setSaving(false)}
+  }
+  async function toggleCollection(collection){
+    const {error:toggleError}=await supabase.from('reward_collections').update({is_active:!collection.is_active,updated_at:new Date().toISOString()}).eq('id',collection.id).eq('user_id',userId);
+    if(toggleError)setError('컬렉션 사용 여부를 변경하지 못했습니다.');else{setNotice(collection.is_active?'컬렉션을 아이 화면에서 숨겼습니다.':'컬렉션을 다시 공개했습니다.');await load()}
+  }
   function setField(key,value){setForm(old=>({...old,[key]:value}))}
   function toggleChild(id){setForm(old=>({...old,child_scope:old.child_scope.includes(id)?old.child_scope.filter(x=>x!==id):[...old.child_scope,id]}))}
   function resetEventForm(){setForm({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto',collection_id:collections.find(x=>x.collection_type==='event'&&x.is_active)?.id||''});setEditingEvent(null);setImageFile(null);setImagePreview('');setRemoveExistingImage(false)}
