@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="잠긴 배지">
-  <rect x="0" y="0" width="120" height="120" rx="16" fill="#f3f1f7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 80 80" role="img" aria-label="잠긴 배지">
+  <rect x="20" y="20" width="80" height="80" rx="10" fill="#f3f1f7"/>
   <path d="M39 54v-9a21 21 0 0 1 42 0v9" fill="none" stroke="#aaa3b9" stroke-width="9" stroke-linecap="round"/>
   <rect x="30" y="51" width="60" height="48" rx="13" fill="#c9c3d4"/>
   <circle cx="60" cy="70" r="5" fill="#f8f7fb"/>
