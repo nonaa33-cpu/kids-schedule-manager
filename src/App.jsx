@@ -586,7 +586,7 @@ function RewardsAdmin({children,userId}){
 }
 function Dashboard({session}){
   const[children,setChildren]=useState([]),[schedules,setSchedules]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[editor,setEditor]=useState(null),[details,setDetails]=useState(null),[filter,setFilter]=useState('active'),[childFilter,setChildFilter]=useState('all'),[statsChildId,setStatsChildId]=useState('SB');
-  const[view,setView]=useState('schedules'),[statsPeriod,setStatsPeriod]=useState('month'),[occurrences,setOccurrences]=useState([]),[notes,setNotes]=useState([]),[statsLoading,setStatsLoading]=useState(false),[statsError,setStatsError]=useState(''),[statsLoaded,setStatsLoaded]=useState(false);
+  const[view,setView]=useState('schedules'),[statsPeriod,setStatsPeriod]=useState('month'),[occurrences,setOccurrences]=useState([]),[notes,setNotes]=useState([]),[statsLoading,setStatsLoading]=useState(false),[statsError,setStatsError]=useState(''),[statsLoaded,setStatsLoaded]=useState(false),[restoringOccurrenceId,setRestoringOccurrenceId]=useState(''),[restoreMessage,setRestoreMessage]=useState('');
   async function load(){
     setLoading(true);setError('');
     const[c,s]=await Promise.all([supabase.from('children').select('id,display_name').order('id'),supabase.from('schedules').select('id,child_id,subject,activity_name,default_weekdays,default_time,default_content,start_date,end_date,is_active').order('created_at',{ascending:false})]);
@@ -618,6 +618,17 @@ function Dashboard({session}){
     finally{setStatsLoading(false)}
   }
   async function openStats(){setView('stats');await loadStats()}
+  async function restoreOccurrence(row){
+    if(restoringOccurrenceId)return;
+    setRestoringOccurrenceId(row.id);setRestoreMessage('');
+    const{data,error}=await supabase.from('schedule_occurrences').update({status:'scheduled',updated_by:'parent'})
+      .eq('id',row.id).eq('child_id',statsChildId).eq('scheduled_date',today()).in('status',['completed','postponed','skipped'])
+      .select('id,status').maybeSingle();
+    if(error){console.error(error);setRestoreMessage('작업 상태를 복구하지 못했습니다. 다시 시도해 주세요.');}
+    else if(!data){setRestoreMessage('이미 변경된 작업이거나 복구할 수 없는 작업입니다. 통계를 새로고침해 주세요.');}
+    else{setOccurrences(rows=>rows.map(item=>item.id===row.id?{...item,status:'scheduled'}:item));setRestoreMessage('작업을 예정 상태로 되돌렸습니다.');}
+    setRestoringOccurrenceId('');
+  }
   async function active(s){
     const nextActive=!s.is_active;
     const{error}=await supabase.from('schedules').update({is_active:nextActive}).eq('id',s.id);
@@ -645,6 +656,7 @@ function Dashboard({session}){
   const periodStart=statsPeriod==='day'?todayDate:statsPeriod==='week'?mondayOf(todayDate):statsPeriod==='month'?monthStart:'0001-01-01';
   const periodEnd=statsPeriod==='day'?todayDate:statsPeriod==='week'?addDays(mondayOf(todayDate),6):statsPeriod==='month'?todayDate.slice(0,7)+'-'+pad(monthLastDay):todayDate;
   const selectedOccurrences=occurrences.filter(o=>o.scheduled_date>=periodStart&&o.scheduled_date<=periodEnd&&o.scheduled_date<=todayDate&&o.status!=='cancelled'&&o.child_id===statsChildId);
+  const todayReversibleOccurrences=occurrences.filter(o=>o.child_id===statsChildId&&o.scheduled_date===todayDate&&['completed','postponed','skipped'].includes(o.status)).sort((a,b)=>(a.scheduled_time||'').localeCompare(b.scheduled_time||''));
   const selectedNotes=notes.filter(n=>n.record_date>=periodStart&&n.record_date<=periodEnd&&n.record_date<=todayDate&&n.child_id===statsChildId);
   const completedCount=selectedOccurrences.filter(o=>o.status==='completed').length;
   const postponedCount=selectedOccurrences.filter(o=>o.status==='postponed').length;
@@ -743,7 +755,11 @@ function Dashboard({session}){
       <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div></div>
       <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)} · {periodRangeLabel}</span></div>
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
-
+        <div className="stats-panel stats-restore-panel">
+          <div className="stats-panel-heading"><div><h3>오늘 작업 되돌리기</h3><p>완료·연기·건너뛰기를 실수로 눌렀다면 예정 상태로 복구할 수 있습니다.</p></div></div>
+          {restoreMessage&&<p className="stats-restore-message" role="status">{restoreMessage}</p>}
+          {todayReversibleOccurrences.length===0?<p className="stats-restore-empty">오늘 되돌릴 작업이 없습니다.</p>:<div className="stats-restore-list">{todayReversibleOccurrences.map(row=>{const schedule=scheduleMap[row.schedule_id];return <div className="stats-restore-row" key={row.id}><div className="stats-restore-info"><b>{schedule?.activity_name||schedule?.subject||'일정'}</b><span>{row.scheduled_time?.slice(0,5)||'시간 미정'} · {row.status==='completed'?'완료':row.status==='postponed'?'나중에 하기':'건너뛰기'}</span></div><button type="button" className="quiet stats-restore-button" disabled={Boolean(restoringOccurrenceId)} onClick={()=>restoreOccurrence(row)}>{restoringOccurrenceId===row.id?'복구 중…':'예정으로 복구'}</button></div>})}</div>}
+        </div>
         {statsPeriod==='summary'?<div className="monthly-review-list">
           {monthlyReviews.length===0?<p className="empty">아직 확인할 수 있는 지난달 학습 기록이 없습니다.</p>:monthlyReviews.map(review=><article className="monthly-review-card" key={review.month}>
             <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월{review.isCurrentMonth?' · 진행 중':''}</time></div>
