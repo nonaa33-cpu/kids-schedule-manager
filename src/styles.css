@@ -1243,3 +1243,19 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
 
 /* Child collection panels use a solid white background. */
 .child-page .reward-themed-collection{background:#fff;}
+
+/* Parent stats: restore today's accidentally changed task statuses. */
+.stats-restore-panel{margin:14px 0}
+.stats-restore-list{display:grid;gap:8px}
+.stats-restore-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;background:#fbfaff;border:1px solid #f0edf5;border-radius:12px}
+.stats-restore-info{display:grid;gap:4px;min-width:0}
+.stats-restore-info b{color:#555a78;font-size:13px;overflow-wrap:anywhere}
+.stats-restore-info span,.stats-restore-empty{color:#8f93ab;font-size:11px}
+.stats-restore-empty{margin:0;padding:8px 2px}
+.stats-restore-message{margin:0 0 10px;color:#5b7553;font-size:12px}
+.stats-restore-button{flex:0 0 auto;font-size:11px;padding:7px 10px;color:#6654b1}
+.stats-restore-button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){
+  .stats-restore-row{align-items:flex-start;flex-direction:column}
+  .stats-restore-button{align-self:flex-end}
+}
