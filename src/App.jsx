@@ -755,11 +755,11 @@ function Dashboard({session}){
       <div className="heading"><div><div className="eyebrow">LEARNING INSIGHTS</div><h2>{childLabel(statsChildId)} 성장 통계</h2></div></div>
       <div className="stats-toolbar"><div className="filter-tabs stats-period-tabs">{[['day','오늘'],['week','이번 주'],['month','이번 달']].map(([v,t])=><button type="button" key={v} className={statsPeriod===v?'chosen':''} onClick={()=>setStatsPeriod(v)}>{t}</button>)}</div><button type="button" className={'quiet stats-summary-button '+(statsPeriod==='summary'?'chosen':'')} onClick={()=>setStatsPeriod('summary')}>요약</button><span>{periodLabel} · {childLabel(statsChildId)} · {periodRangeLabel}</span></div>
       {statsLoading?<p className="empty">통계 데이터를 불러오는 중입니다…</p>:statsError?<p className="error">{statsError}</p>:!statsLoaded?<p className="empty">통계 데이터를 불러와 주세요.</p>:<>
-        <div className="stats-panel stats-restore-panel">
+        {statsPeriod==='day'&&<div className="stats-panel stats-restore-panel">
           <div className="stats-panel-heading"><div><h3>오늘 작업 되돌리기</h3><p>완료·연기·건너뛰기를 실수로 눌렀다면 예정 상태로 복구할 수 있습니다.</p></div></div>
           {restoreMessage&&<p className="stats-restore-message" role="status">{restoreMessage}</p>}
           {todayReversibleOccurrences.length===0?<p className="stats-restore-empty">오늘 되돌릴 작업이 없습니다.</p>:<div className="stats-restore-list">{todayReversibleOccurrences.map(row=>{const schedule=scheduleMap[row.schedule_id];return <div className="stats-restore-row" key={row.id}><div className="stats-restore-info"><b>{schedule?.activity_name||schedule?.subject||'일정'}</b><span>{row.scheduled_time?.slice(0,5)||'시간 미정'} · {row.status==='completed'?'완료':row.status==='postponed'?'나중에 하기':'건너뛰기'}</span></div><button type="button" className="quiet stats-restore-button" disabled={Boolean(restoringOccurrenceId)} onClick={()=>restoreOccurrence(row)}>{restoringOccurrenceId===row.id?'복구 중…':'예정으로 복구'}</button></div>})}</div>}
-        </div>
+        </div>}
         {statsPeriod==='summary'?<div className="monthly-review-list">
           {monthlyReviews.length===0?<p className="empty">아직 확인할 수 있는 지난달 학습 기록이 없습니다.</p>:monthlyReviews.map(review=><article className="monthly-review-card" key={review.month}>
             <div className="monthly-review-meta"><span>MONTHLY REVIEW</span><time>{review.month.slice(0,4)}년 {Number(review.month.slice(5))}월{review.isCurrentMonth?' · 진행 중':''}</time></div>
