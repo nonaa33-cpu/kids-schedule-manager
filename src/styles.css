@@ -1206,3 +1206,36 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
 /* Parent reward wallet actions */
 .reward-wallet-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 @media(max-width:560px){.reward-wallet-actions{justify-content:stretch}.reward-wallet-actions>button{flex:1}}
+
+
+/* Reward admin: collection cards keep the main page compact; details live in dialogs. */
+.reward-collection-admin{display:grid;gap:22px}
+.reward-collection-admin-group{display:grid;gap:10px;padding:16px;border:1px solid #eeeaf4;border-radius:16px;background:#fff}
+.reward-collection-admin-heading{align-items:center}
+.reward-collection-admin-heading>div{display:grid;gap:4px;min-width:0}
+.reward-collection-admin-heading>div>b{color:#4d4967;font-size:14px}
+.reward-collection-admin-heading>div>small{color:#9290a6;font-size:11px;line-height:1.5}
+.reward-collection-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reward-collection-admin-card{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid #eeeaf4;border-radius:13px;background:#fcfbfe;color:inherit;text-align:left;cursor:pointer}
+.reward-collection-admin-card:hover{border-color:#d9d0ed;background:#faf8fd}
+.reward-collection-admin-card:focus-visible{outline:2px solid #9b8ad8;outline-offset:3px}
+.reward-collection-admin-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.reward-collection-admin-card-top>b{color:#514b70;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.reward-collection-admin-card-bottom{display:flex;align-items:center;gap:7px;color:#9290a6;font-size:11px}
+.reward-collection-admin-card-bottom>strong{color:#62539b;font-size:13px;font-variant-numeric:tabular-nums}
+.reward-collection-admin-card-bottom>span{margin-left:auto;color:#7462ae;font-size:11px;font-weight:700;white-space:nowrap}
+.reward-collection-popup-actions{display:flex;justify-content:flex-end;gap:14px;flex-wrap:wrap;padding:0 0 12px;border-bottom:1px solid #f0edf5}
+.reward-collection-item-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.reward-collection-popup-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #f0edf5}
+.reward-collection-popup-footer>small{color:#9290a6;font-size:11px;line-height:1.5}
+.reward-collection-badges-modal .reward-collection-badge-admin-list{max-height:min(54vh,520px)}
+.reward-collection-badge-admin-list>article{align-items:center}
+@media(max-width:560px){
+ .reward-collection-admin-group{padding:12px}
+ .reward-collection-admin-grid{grid-template-columns:minmax(0,1fr)}
+ .reward-collection-admin-card{padding:12px}
+ .reward-collection-admin-heading{align-items:flex-start}
+ .reward-collection-admin-heading>button{flex:0 0 auto}
+ .reward-collection-item-actions{justify-content:flex-end;gap:7px}
+ .reward-collection-badges-modal{max-height:90vh;overflow:auto}
+}
