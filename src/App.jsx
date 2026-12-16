@@ -363,13 +363,14 @@ function RewardsAdmin({children,userId}){
       }
       if(result.error)throw result.error;
       if(!result.data?.id)throw new Error('저장된 컬렉션을 확인할 수 없습니다.');
+      if(editingCollection&&selectedCollection?.id===editingCollection.id)setSelectedCollection({...selectedCollection,name});
       setCollectionModal(false);setEditingCollection(null);setNotice(editingCollection?'컬렉션 이름을 수정했습니다.':'컬렉션을 생성했습니다.');await load();
     }catch(err){console.error(err);setError('컬렉션을 저장하지 못했습니다. 이름과 권한을 확인해 주세요.')}
     finally{setSaving(false)}
   }
   async function toggleCollection(collection){
     const {error:toggleError}=await supabase.from('reward_collections').update({is_active:!collection.is_active,updated_at:new Date().toISOString()}).eq('id',collection.id).eq('user_id',userId);
-    if(toggleError)setError('컬렉션 사용 여부를 변경하지 못했습니다.');else{setNotice(collection.is_active?'컬렉션을 아이 화면에서 숨겼습니다.':'컬렉션을 다시 공개했습니다.');await load()}
+    if(toggleError)setError('컬렉션 사용 여부를 변경하지 못했습니다.');else{setSelectedCollection({...collection,is_active:!collection.is_active});setNotice(collection.is_active?'컬렉션을 아이 화면에서 숨겼습니다.':'컬렉션을 다시 공개했습니다.');await load()}
   }
   function setField(key,value){setForm(old=>({...old,[key]:value}))}
   function toggleChild(id){setForm(old=>({...old,child_scope:old.child_scope.includes(id)?old.child_scope.filter(x=>x!==id):[...old.child_scope,id]}))}
