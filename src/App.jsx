@@ -338,13 +338,14 @@ function RewardsAdmin({children,userId}){
     try{
       let result;
       if(editingCollection){
-        result=await supabase.from('reward_collections').update({name,updated_at:new Date().toISOString()}).eq('id',editingCollection.id).eq('user_id',userId);
+        result=await supabase.from('reward_collections').update({name,updated_at:new Date().toISOString()}).eq('id',editingCollection.id).eq('user_id',userId).select('id,name').single();
       }else{
         const type=collectionForm.collection_type;
         const nextOrder=Math.max(0,...collections.filter(x=>x.collection_type===type).map(x=>Number(x.sort_order)||0))+1;
-        result=await supabase.from('reward_collections').insert({user_id:userId,collection_type:type,name,is_active:true,sort_order:nextOrder});
+        result=await supabase.from('reward_collections').insert({user_id:userId,collection_type:type,name,is_active:true,sort_order:nextOrder}).select('id,name').single();
       }
       if(result.error)throw result.error;
+      if(!result.data?.id)throw new Error('저장된 컬렉션을 확인할 수 없습니다.');
       setCollectionModal(false);setEditingCollection(null);setNotice(editingCollection?'컬렉션 이름을 수정했습니다.':'컬렉션을 생성했습니다.');await load();
     }catch(err){console.error(err);setError('컬렉션을 저장하지 못했습니다. 이름과 권한을 확인해 주세요.')}
     finally{setSaving(false)}
