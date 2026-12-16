@@ -1259,3 +1259,21 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
   .stats-restore-row{align-items:flex-start;flex-direction:column}
   .stats-restore-button{align-self:flex-end}
 }
+
+
+/* Keep the summary action aligned with the stats title, including on mobile. */
+.stats-section>.stats-title-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.stats-title-heading>div{min-width:0}
+.stats-title-heading .stats-summary-button{flex:0 0 auto;margin-left:12px;white-space:nowrap}
+
+/* Compact, collapsible restore list with its own scroll area. */
+.stats-restore-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.stats-restore-title>span{padding:4px 8px;border-radius:999px;background:#f1eef8;color:#6654a2;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.stats-restore-toggle{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:7px 11px;font-size:11px;white-space:nowrap}
+.stats-restore-list{max-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+@media(max-width:560px){
+  .stats-section>.stats-title-heading{gap:8px}
+  .stats-title-heading .stats-summary-button{margin-left:4px;padding:8px 11px;font-size:12px}
+  .stats-restore-toggle{padding:7px 9px}
+  .stats-restore-list{max-height:240px}
+}
