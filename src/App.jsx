@@ -285,35 +285,36 @@ function ChildApp(){
 
 
 function RewardsAdmin({children,userId}){
-  const [events,setEvents]=useState([]),[wallets,setWallets]=useState([]),[awards,setAwards]=useState([]),[history,setHistory]=useState([]),[milestones,setMilestones]=useState([]),[monthlySetting,setMonthlySetting]=useState(null),[monthlyAwards,setMonthlyAwards]=useState([]);
+  const [events,setEvents]=useState([]),[wallets,setWallets]=useState([]),[awards,setAwards]=useState([]),[history,setHistory]=useState([]),[milestones,setMilestones]=useState([]),[monthlySetting,setMonthlySetting]=useState(null),[monthlyAwards,setMonthlyAwards]=useState([]),[collections,setCollections]=useState([]);
   const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [modalOpen,setModalOpen]=useState(false),[editingEvent,setEditingEvent]=useState(null),[imageFile,setImageFile]=useState(null),[imagePreview,setImagePreview]=useState(''),[removeExistingImage,setRemoveExistingImage]=useState(false);
-  const [historyOpen,setHistoryOpen]=useState(false),[historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false),[monthlyModal,setMonthlyModal]=useState(false),[deleteTarget,setDeleteTarget]=useState(null);
-  const [milestoneForm,setMilestoneForm]=useState({points_required:'',reward_name:''}),[monthlyForm,setMonthlyForm]=useState({reward_name:'꾸준한 실천상',reward_description:'',threshold:'70',active_from:today().slice(0,7)});
+  const [historyOpen,setHistoryOpen]=useState(false),[historyChild,setHistoryChild]=useState(null),[milestoneModal,setMilestoneModal]=useState(false),[editingMilestone,setEditingMilestone]=useState(null),[showAllMilestones,setShowAllMilestones]=useState(false),[monthlyModal,setMonthlyModal]=useState(false),[deleteTarget,setDeleteTarget]=useState(null),[collectionModal,setCollectionModal]=useState(false),[editingCollection,setEditingCollection]=useState(null),[collectionForm,setCollectionForm]=useState({collection_type:'monthly',name:''});
+  const [milestoneForm,setMilestoneForm]=useState({points_required:'',reward_name:''}),[monthlyForm,setMonthlyForm]=useState({reward_name:'꾸준한 실천상',reward_description:'',threshold:'70',active_from:today().slice(0,7),collection_id:''});
   const [rewardImageFile,setRewardImageFile]=useState(null),[rewardImagePreview,setRewardImagePreview]=useState(''),[removeRewardImage,setRemoveRewardImage]=useState(false);
   const [form,setForm]=useState(()=>({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'}));
   
   async function load(){
     setLoading(true);setError('');
-    const [e,w,a,h,m,ms,ma]=await Promise.all([
+    const [e,w,a,h,m,ms,ma,co]=await Promise.all([
       supabase.from('reward_events').select('*').order('created_at',{ascending:false}),
       supabase.from('reward_wallets').select('child_id,total_points'),
       supabase.from('reward_event_awards').select('id,child_id,event_id,awarded_at,reward_name,reward_emoji,reward_image_path'),
       supabase.from('daily_reward_awards').select('id,child_id,reward_date,completion_rate,completed_count,total_count,points').order('reward_date',{ascending:true}),
       supabase.from('reward_milestones').select('*').order('points_required'),
       supabase.from('monthly_reward_settings').select('*').eq('user_id',userId).maybeSingle(),
-      supabase.from('monthly_reward_awards').select('*').eq('user_id',userId).order('reward_month',{ascending:false})
+      supabase.from('monthly_reward_awards').select('*').eq('user_id',userId).order('reward_month',{ascending:false}),
+      supabase.from('reward_collections').select('*').eq('user_id',userId).order('collection_type').order('sort_order')
     ]);
-    if(e.error||w.error||a.error||h.error||m.error||ms.error||ma.error)setError('보상 정보를 불러오지 못했습니다. 데이터베이스 권한을 확인해 주세요.');
-    else{setEvents(e.data||[]);setWallets(w.data||[]);setAwards(a.data||[]);setHistory(h.data||[]);setMilestones(m.data||[]);setMonthlySetting(ms.data||null);setMonthlyAwards(ma.data||[]);setMonthlyForm({reward_name:ms.data?.reward_name||'꾸준한 실천상',reward_description:ms.data?.reward_description||'',threshold:String(ms.data?.threshold??70),active_from:(ms.data?.active_from||today()).slice(0,7)})}
+    if(e.error||w.error||a.error||h.error||m.error||ms.error||ma.error||co.error)setError('보상 정보를 불러오지 못했습니다. 데이터베이스 권한을 확인해 주세요.');
+    else{setEvents(e.data||[]);setWallets(w.data||[]);setAwards(a.data||[]);setHistory(h.data||[]);setMilestones(m.data||[]);setMonthlySetting(ms.data||null);setMonthlyAwards(ma.data||[]);setCollections(co.data||[]);setMonthlyForm({reward_name:ms.data?.reward_name||'꾸준한 실천상',reward_description:ms.data?.reward_description||'',threshold:String(ms.data?.threshold??70),active_from:(ms.data?.active_from||today()).slice(0,7),collection_id:ms.data?.collection_id||co.data?.find(x=>x.collection_type==='monthly'&&x.is_active)?.id||''})}
     setLoading(false);
   }
   useEffect(()=>{load()},[]);
   function setField(key,value){setForm(old=>({...old,[key]:value}))}
   function toggleChild(id){setForm(old=>({...old,child_scope:old.child_scope.includes(id)?old.child_scope.filter(x=>x!==id):[...old.child_scope,id]}))}
-  function resetEventForm(){setForm({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto'});setEditingEvent(null);setImageFile(null);setImagePreview('');setRemoveExistingImage(false)}
+  function resetEventForm(){setForm({title:'',description:'',child_scope:['SB','SJ'],condition_type:'learning_notes',condition_value:'5',subject:'',reward_name:'',reward_description:'',grant_mode:'auto',collection_id:collections.find(x=>x.collection_type==='event'&&x.is_active)?.id||''});setEditingEvent(null);setImageFile(null);setImagePreview('');setRemoveExistingImage(false)}
   function openCreate(){resetEventForm();setError('');setNotice('');setModalOpen(true)}
-  function openEdit(event){setEditingEvent(event);setForm({title:event.reward_name||event.title||'',description:'',child_scope:['SB','SJ'],condition_type:event.condition_type||'manual',condition_value:String(event.condition_value||1),subject:event.subject||'',reward_name:event.reward_name||event.title||'',reward_description:event.reward_description||event.description||'',grant_mode:event.grant_mode||'auto'});setImageFile(null);setImagePreview(event.reward_image_path?imageUrl(event.reward_image_path):'');setRemoveExistingImage(false);setError('');setNotice('');setModalOpen(true)}
+  function openEdit(event){setEditingEvent(event);setForm({title:event.reward_name||event.title||'',description:'',child_scope:['SB','SJ'],condition_type:event.condition_type||'manual',condition_value:String(event.condition_value||1),subject:event.subject||'',reward_name:event.reward_name||event.title||'',reward_description:event.reward_description||event.description||'',grant_mode:event.grant_mode||'auto',collection_id:event.collection_id||''});setImageFile(null);setImagePreview(event.reward_image_path?imageUrl(event.reward_image_path):'');setRemoveExistingImage(false);setError('');setNotice('');setModalOpen(true)}
   function closeEventModal(){if(saving)return;setModalOpen(false);resetEventForm()}
   function selectImage(file){
     if(!file){setImageFile(null);setImagePreview('');return}
@@ -334,7 +335,7 @@ function RewardsAdmin({children,userId}){
         if(uploadError)throw uploadError;
       }
       const grantMode=form.condition_type==='manual'?'manual':form.grant_mode;
-      const rewardName=form.reward_name.trim();const rewardDescription=form.reward_description.trim()||null;const payload={user_id:userId,title:rewardName,description:null,child_scope:['SB','SJ'],condition_type:form.condition_type,condition_value:Math.max(1,Number(form.condition_value)||1),subject:form.subject||null,reward_name:rewardName,reward_emoji:'🏅',reward_image_path:uploadedPath||(removeExistingImage?null:editingEvent?.reward_image_path)||null,reward_description:rewardDescription,grant_mode:grantMode};
+      const rewardName=form.reward_name.trim();const rewardDescription=form.reward_description.trim()||null;if(!form.collection_id)throw new Error('먼저 이벤트 컬렉션을 생성하고 선택해 주세요.');const payload={user_id:userId,title:rewardName,description:null,child_scope:['SB','SJ'],condition_type:form.condition_type,condition_value:Math.max(1,Number(form.condition_value)||1),subject:form.subject||null,reward_name:rewardName,reward_emoji:'🏅',reward_image_path:uploadedPath||(removeExistingImage?null:editingEvent?.reward_image_path)||null,reward_description:rewardDescription,grant_mode:grantMode,collection_id:form.collection_id};
       const result=editingEvent
         ? await supabase.from('reward_events').update(payload).eq('id',editingEvent.id).eq('user_id',userId)
         : await supabase.from('reward_events').insert(payload);
@@ -345,7 +346,8 @@ function RewardsAdmin({children,userId}){
         const {error:awardSyncError}=await supabase.from('reward_event_awards').update({
           reward_name:rewardName,
           reward_image_path:payload.reward_image_path,
-          reward_description:rewardDescription
+          reward_description:rewardDescription,
+          collection_id:payload.collection_id
         }).eq('event_id',editingEvent.id).eq('user_id',userId);
         if(awardSyncError){
           console.error('이미 지급된 이벤트 배지 동기화 실패:',awardSyncError);
@@ -394,7 +396,7 @@ function RewardsAdmin({children,userId}){
   }
   async function grant(event,childId){
     setError('');setNotice('');
-    const {error:grantError}=await supabase.from('reward_event_awards').upsert({user_id:userId,child_id:childId,event_id:event.id,reward_name:event.reward_name,reward_emoji:event.reward_emoji,reward_image_path:event.reward_image_path,reward_description:event.reward_description},{onConflict:'event_id,child_id',ignoreDuplicates:true});
+    const {error:grantError}=await supabase.from('reward_event_awards').upsert({user_id:userId,child_id:childId,event_id:event.id,reward_name:event.reward_name,reward_emoji:event.reward_emoji,reward_image_path:event.reward_image_path,reward_description:event.reward_description,collection_id:event.collection_id},{onConflict:'event_id,child_id',ignoreDuplicates:true});
     if(grantError)setError('보상을 지급하지 못했습니다.');else{setNotice((children.find(c=>c.id===childId)?.display_name||childId)+'에게 '+event.reward_name+' 보상을 지급했습니다.');await load()}
   }
   function selectRewardImage(file){
@@ -411,13 +413,13 @@ function RewardsAdmin({children,userId}){
     if(uploadError)throw uploadError;
     return path;
   }
-  function openMonthlyModal(){setMonthlyForm({reward_name:monthlySetting?.reward_name||'꾸준한 실천상',reward_description:monthlySetting?.reward_description||'',threshold:String(monthlySetting?.threshold??70),active_from:(monthlySetting?.active_from||today()).slice(0,7)});setRewardImageFile(null);setRewardImagePreview(monthlySetting?.reward_image_path?imageUrl(monthlySetting.reward_image_path):'');setRemoveRewardImage(false);setError('');setMonthlyModal(true)}
+  function openMonthlyModal(){setMonthlyForm({reward_name:monthlySetting?.reward_name||'꾸준한 실천상',reward_description:monthlySetting?.reward_description||'',threshold:String(monthlySetting?.threshold??70),active_from:(monthlySetting?.active_from||today()).slice(0,7),collection_id:monthlySetting?.collection_id||collections.find(x=>x.collection_type==='monthly'&&x.is_active)?.id||''});setRewardImageFile(null);setRewardImagePreview(monthlySetting?.reward_image_path?imageUrl(monthlySetting.reward_image_path):'');setRemoveRewardImage(false);setError('');setMonthlyModal(true)}
   async function saveMonthlyReward(e){
     e.preventDefault();if(!rewardImageFile&&!rewardImagePreview){setError('보상 이미지를 등록해 주세요.');return}
     setSaving(true);setError('');setNotice('');let uploadedPath=null;
     try{
       uploadedPath=await uploadRewardImage();
-      const payload={user_id:userId,is_active:monthlySetting?.is_active??true,threshold:Math.min(100,Math.max(1,Number(monthlyForm.threshold)||70)),active_from:(monthlyForm.active_from||today().slice(0,7))+'-01',reward_name:monthlyForm.reward_name.trim(),reward_emoji:'',reward_image_path:uploadedPath||(removeRewardImage?null:monthlySetting?.reward_image_path)||null,reward_description:monthlyForm.reward_description.trim()||null};
+      if(!monthlyForm.collection_id)throw new Error('먼저 월간 컬렉션을 생성하고 선택해 주세요.');const payload={user_id:userId,is_active:monthlySetting?.is_active??true,threshold:Math.min(100,Math.max(1,Number(monthlyForm.threshold)||70)),active_from:(monthlyForm.active_from||today().slice(0,7))+'-01',reward_name:monthlyForm.reward_name.trim(),reward_emoji:'',reward_image_path:uploadedPath||(removeRewardImage?null:monthlySetting?.reward_image_path)||null,reward_description:monthlyForm.reward_description.trim()||null,collection_id:monthlyForm.collection_id};
       const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
       if(saveError)throw saveError;
       setNotice('월간 보상을 저장했습니다.');setMonthlyModal(false);setRewardImageFile(null);await load();
@@ -426,7 +428,7 @@ function RewardsAdmin({children,userId}){
   }
   async function toggleMonthlyReward(){
     const nextActive=!(monthlySetting?.is_active??true);
-    const payload={user_id:userId,is_active:nextActive,threshold:Number(monthlySetting?.threshold??monthlyForm.threshold)||70,active_from:monthlySetting?.active_from||monthlyForm.active_from||today(),reward_name:monthlyForm.reward_name.trim()||'꾸준한 실천상',reward_emoji:'',reward_image_path:monthlySetting?.reward_image_path||null,reward_description:monthlyForm.reward_description.trim()||null};
+    const payload={user_id:userId,is_active:nextActive,threshold:Number(monthlySetting?.threshold??monthlyForm.threshold)||70,active_from:monthlySetting?.active_from||monthlyForm.active_from||today(),reward_name:monthlyForm.reward_name.trim()||'꾸준한 실천상',reward_emoji:'',reward_image_path:monthlySetting?.reward_image_path||null,reward_description:monthlyForm.reward_description.trim()||null,collection_id:monthlySetting?.collection_id||monthlyForm.collection_id||null};
     const {error:saveError}=await supabase.from('monthly_reward_settings').upsert(payload,{onConflict:'user_id'});
     if(saveError)setError('월간 보상 상태를 변경하지 못했습니다.');else await load();
   }
