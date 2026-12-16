@@ -179,6 +179,7 @@ function ChildApp(){
           <div className="child-progress-track"><div className="child-progress-fill" style={{width:progressPercent+'%'}}></div><span className={'child-progress-mascot '+(todayTotal>0&&todayCompleted===todayTotal?'celebrated':'')} style={{left:progressPercent+'%'}} aria-hidden="true">{todayTotal===0||todayCompleted===0?'🥚':todayCompleted===todayTotal?'🐥':'🐣'}</span></div>
           <div className="child-progress-caption">{!todayTotal?'오늘은 예정된 일정이 없어요!':todayCompleted===0?'오늘의 첫 일정을 시작해 볼까요?':todayCompleted===todayTotal?'와! 오늘 할 일을 모두 해냈어요!':'좋아요! 하나씩 해내고 있어요. 앞으로 '+(todayTotal-todayCompleted)+'개 남았어요.'}</div>
         </div>
+        <div className="child-task-grid">
         {activeItems.length===0&&completedItems.length===0&&<p className="empty">오늘은 할 일이 없어요!</p>}
         {activeItems.length===0&&completedItems.length>0&&<p className="empty">오늘 할 일을 모두 마쳤어요! 아래에서 완료한 일정을 확인해 보세요.</p>}
         {activeItems.map(item=>(
@@ -207,6 +208,7 @@ function ChildApp(){
             </div>
           </section>
         )}
+        </div>
       </section>
     )}
     {tab==='week'&&<section className="child-card"><div className="child-section-title"><h2>일주일 일정</h2><span>{weekStart} ~ {weekEnd}</span></div>{weekItems.length===0?<p className="empty">이번 주에는 등록된 일정이 없어요.</p>:<div className="child-week-days">{Object.entries(weekItems.reduce((g,it)=>{(g[it.scheduled_date]??=[]).push(it);return g},{})).map(([day,items])=>{const past=day<date;const heading=new Date(day+'T00:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});const list=<div className="child-week-list">{items.map(it=><article className="child-week-item" key={it.id}><div className="child-week-date"><b>{it.scheduled_time?.slice(0,5)||'시간 미정'}</b></div><div className="child-week-main"><b>{activityName(it)}</b>{it.scheduled_content&&<small>{it.scheduled_content}</small>}</div><span className={'child-status status-'+it.status}>{statusLabel[it.status]||'예정'}</span></article>)}</div>;return past?<details className="child-week-day child-week-day-past" key={day}><summary><h3>{heading}</h3><span>{items.length}개 일정 · 펼쳐보기</span></summary>{list}</details>:<section className="child-week-day" key={day}><h3>{heading}</h3>{list}</section>})}</div>}</section>}
