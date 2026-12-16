@@ -110,7 +110,7 @@ function ScheduleDetails({schedule,onClose,onChanged}){
 
 function ChildApp(){
  const [children,setChildren]=useState([]),[childId,setChildId]=useState('SB'),[tab,setTab]=useState('today');
- const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[]}),[selectedBadge,setSelectedBadge]=useState(null);
+ const [items,setItems]=useState([]),[weekItems,setWeekItems]=useState([]),[notes,setNotes]=useState([]),[rewardInfo,setRewardInfo]=useState({total_points:0,event_awards:[],points_history:[],milestones:[],monthly_awards:[],collections:[]}),[selectedBadge,setSelectedBadge]=useState(null);
  const requestRef=useRef(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(false),[subject,setSubject]=useState(''),[noteTitle,setNoteTitle]=useState(''),[content,setContent]=useState(''),[noteModal,setNoteModal]=useState(false),[editingNote,setEditingNote]=useState(null),[noteBusy,setNoteBusy]=useState(false);
  useEffect(()=>{if(!notice)return;const timer=window.setTimeout(()=>setNotice(''),2500);return()=>window.clearTimeout(timer)},[notice]);
@@ -129,7 +129,7 @@ function ChildApp(){
     call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd}),
     call('child_rewards',{child_id:id})
    ]);
-   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[],points_history:r.points_history||[],milestones:r.milestones||[],monthly_awards:r.monthly_awards||[],monthly_active_from:r.monthly_active_from||''});}
+   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[],points_history:r.points_history||[],milestones:r.milestones||[],monthly_awards:r.monthly_awards||[],monthly_active_from:r.monthly_active_from||'',monthly_collection_id:r.monthly_collection_id||null,collections:r.collections||[]});}
   }catch(e){if(requestRef.current===requestId)setError(e.message);}
   finally{if(requestRef.current===requestId)setLoading(false)}
  }
@@ -151,39 +151,51 @@ function ChildApp(){
  const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
  const pointCollections=useMemo(()=>{
-  const all=[...(rewardInfo.milestones||[])].sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||Number(a.points_required)-Number(b.points_required));
-  const maxOrder=all.reduce((max,item)=>Math.max(max,Number(item.sort_order)||0),0);
-  const collectionCount=Math.max(1,Math.ceil(maxOrder/10));
-  return Array.from({length:collectionCount},(_,groupIndex)=>{
-   const items=Array.from({length:10},(_,slotIndex)=>{
-    const order=groupIndex*10+slotIndex+1;
-    const item=all.find(row=>Number(row.sort_order)===order);
+  const all=rewardInfo.milestones||[];
+  return (rewardInfo.collections||[]).filter(collection=>collection.collection_type==='point'&&collection.is_active).map(collection=>{
+   const collectionMilestones=all.filter(item=>item.collection_id===collection.id);
+   const firstOrder=(Number(collection.sort_order)-1)*10+1;
+   const slots=Array.from({length:10},(_,index)=>{
+    const order=firstOrder+index;
+    const item=collectionMilestones.find(row=>Number(row.sort_order)===order);
     if(item&&!item.is_active)return {kind:'hidden',order};
     if(item)return {kind:'milestone',order,item};
     return {kind:'upcoming',order};
    }).filter(slot=>slot.kind!=='hidden');
-   return {id:groupIndex+1,items,unlockedCount:items.filter(slot=>slot.item?.is_unlocked).length};
-  });
- },[rewardInfo.milestones]);
+   return {id:collection.id,name:collection.name,items:slots,unlockedCount:slots.filter(slot=>slot.item?.is_unlocked).length};
+  }).filter(collection=>collection.unlockedCount>0);
+ },[rewardInfo.milestones,rewardInfo.collections]);
  const monthlyCollections=useMemo(()=>{
+  const collections=(rewardInfo.collections||[]).filter(item=>item.collection_type==='monthly'&&item.is_active);
   const awards=rewardInfo.monthly_awards||[];
-  const awardMap=new Map(awards.map(item=>[String(item.reward_month).slice(0,7),item]));
-  const awardMonths=[...awardMap.keys()].sort();
-  const configuredStart=rewardInfo.monthly_active_from?String(rewardInfo.monthly_active_from).slice(0,7):'';
-  const startMonth=[configuredStart,awardMonths[0]||''].filter(Boolean).sort()[0];
-  const endMonth=date.slice(0,4)+'-12';
-  if(!startMonth||startMonth>endMonth)return [];
-  const years=new Map();
-  let [year,month]=startMonth.split('-').map(Number);
-  while(`${year}-${pad(month)}`<=endMonth){
-   const key=`${year}-${pad(month)}`;
-   if(!years.has(year))years.set(year,[]);
-   years.get(year).push({key,month,award:awardMap.get(key)||null});
-   month+=1;if(month>12){month=1;year+=1;}
-  }
-  return [...years.entries()].map(([year,months])=>({year,months,unlockedCount:months.filter(item=>item.award).length}));
- },[rewardInfo.monthly_awards,rewardInfo.monthly_active_from,date]);
- const eventBadges=useMemo(()=> (rewardInfo.event_awards||[]).map(item=>({id:'event-'+item.id,type:'event',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||''})),[rewardInfo.event_awards]);
+  return collections.map(collection=>{
+   const collectionAwards=awards.filter(item=>item.collection_id===collection.id);
+   if(!collectionAwards.length)return null;
+   const awardMap=new Map(collectionAwards.map(item=>[String(item.reward_month).slice(0,7),item]));
+   const awardMonths=[...awardMap.keys()].sort();
+   const configuredStart=rewardInfo.monthly_collection_id===collection.id&&rewardInfo.monthly_active_from?String(rewardInfo.monthly_active_from).slice(0,7):'';
+   const startMonth=[configuredStart,awardMonths[0]||''].filter(Boolean).sort()[0];
+   if(!startMonth)return null;
+   const startYear=Number(startMonth.slice(0,4));
+   const endYear=Number(date.slice(0,4));
+   const years=[];
+   for(let year=startYear;year<=endYear;year++){
+    const firstMonth=year===startYear?Number(startMonth.slice(5,7)):1;
+    const months=Array.from({length:13-firstMonth},(_,i)=>{
+     const month=firstMonth+i,key=year+'-'+pad(month);
+     return {key,month,award:awardMap.get(key)||null};
+    });
+    years.push({year,months,unlockedCount:months.filter(item=>item.award).length});
+   }
+   return {id:collection.id,name:collection.name,years,unlockedCount:collectionAwards.length};
+  }).filter(Boolean);
+ },[rewardInfo.monthly_awards,rewardInfo.monthly_active_from,rewardInfo.monthly_collection_id,rewardInfo.collections,date]);
+ const eventCollections=useMemo(()=>{
+  const awards=rewardInfo.event_awards||[];
+  return (rewardInfo.collections||[]).filter(collection=>collection.collection_type==='event'&&collection.is_active).map(collection=>({
+   id:collection.id,name:collection.name,items:awards.filter(item=>item.collection_id===collection.id).map(item=>({id:'event-'+item.id,type:'event',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||''}))
+  })).filter(collection=>collection.items.length>0);
+ },[rewardInfo.event_awards,rewardInfo.collections]);
  return <main className="child-page">
   <header className="child-brand"><div className="child-brand-title"><p className="child-brand-subtitle">조금씩, 꾸준히</p><h1>내가 만드는 하루 <span aria-hidden="true">✨</span></h1></div></header>
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
