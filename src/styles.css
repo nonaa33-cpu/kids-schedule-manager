@@ -997,24 +997,22 @@ body:has(.page),body:has(.auth){
 .child-page .child-week-day-past>.child-week-list{padding:0 12px 12px;}
 
 
-/* Masonry-style child cards: let each column fill available vertical space. */
-.child-page .child-card:has(>.child-task){
-  display:block;
+/* Masonry applies only to schedule lists; the progress indicator stays untouched. */
+.child-page .child-task-grid{
   column-count:2;
   column-gap:14px;
 }
-.child-page .child-card:has(>.child-task)>.child-section-title,
-.child-page .child-card:has(>.child-task)>.empty,
-.child-page .child-card:has(>.child-task)>.child-completed-section{
-  column-span:all;
-}
-.child-page .child-card:has(>.child-task)>.child-task{
+.child-page .child-task-grid>.child-task{
   display:inline-block;
   width:100%;
   box-sizing:border-box;
   margin:0 0 14px;
   break-inside:avoid;
   vertical-align:top;
+}
+.child-page .child-task-grid>.empty,
+.child-page .child-task-grid>.child-completed-section{
+  column-span:all;
 }
 .child-page .child-week-days{
   display:block;
@@ -1030,7 +1028,7 @@ body:has(.page),body:has(.auth){
   vertical-align:top;
 }
 @media(max-width:759px){
-  .child-page .child-card:has(>.child-task){column-count:1;}
+  .child-page .child-task-grid{column-count:1;}
 }
 @media(max-width:899px){
   .child-page .child-week-days{column-count:1;}
