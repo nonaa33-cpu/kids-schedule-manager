@@ -262,7 +262,7 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization") ?? "";
     const bearer = authHeader.replace(/^Bearer\s+/i, "").trim();
     // Parent operations still require a real Supabase Auth session.
-    if (["issue_device", "revoke_device", "list_devices"].includes(action)) {
+    if (["issue_device", "revoke_device", "list_devices", "grant_bonus_points"].includes(action)) {
       if (!bearer) return json({ error: "Unauthorized" }, 401);
       const parentClient = createClient(url, publishableKey, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -270,6 +270,27 @@ Deno.serve(async (req: Request) => {
       const { data: authData, error: authError } = await parentClient.auth.getUser(bearer);
       if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
       const userId = authData.user.id;
+
+      if (action === "grant_bonus_points") {
+        const childId = String(body.child_id ?? "");
+        const points = Number(body.points);
+        const reason = String(body.reason ?? "").trim();
+        if (!["SB", "SJ"].includes(childId)) return json({ error: "아이를 선택해 주세요." }, 400);
+        if (!Number.isInteger(points) || points < 1 || points > 100) return json({ error: "추가 포인트는 1~100점 사이로 입력해 주세요." }, 400);
+        if (!reason || reason.length > 160) return json({ error: "지급 사유는 1~160자로 입력해 주세요." }, 400);
+        const { data, error } = await admin.rpc("apply_bonus_points", {
+          p_user_id: userId,
+          p_child_id: childId,
+          p_points: points,
+          p_reason: reason,
+        });
+        if (error) {
+          console.error("manual bonus point grant failed:", error.message);
+          return json({ error: "추가 포인트를 지급하지 못했습니다." }, 400);
+        }
+        const result = Array.isArray(data) ? data[0] : data;
+        return json({ award_id: result?.award_id ?? null, total_points: result?.total_points ?? null });
+      }
 
       if (action === "issue_device") {
         const deviceName = String(body.device_name ?? "").trim().slice(0, 80);
@@ -348,7 +369,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const historyStart = subtractMonths(seoulDate(), 3);
-      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestonePointHistory, error: milestonePointError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }, { data: monthlySetting, error: monthlySettingError }, { data: collections, error: collectionsError }] = await Promise.all([
+      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestonePointHistory, error: milestonePointError }, { data: bonusPointHistory, error: bonusPointHistoryError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }, { data: monthlySetting, error: monthlySettingError }, { data: collections, error: collectionsError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
         admin.from("reward_event_awards").select("id,awarded_at,reward_name,reward_emoji,reward_image_path,reward_description,collection_id,event:reward_events(title)")
           .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
@@ -357,6 +378,8 @@ Deno.serve(async (req: Request) => {
           .order("reward_date", { ascending: false }),
         admin.from("daily_reward_awards").select("reward_date,points")
           .eq("user_id", userId).eq("child_id", childId).order("reward_date", { ascending: true }),
+        admin.from("bonus_point_awards").select("id,points,reason,created_at")
+          .eq("user_id", userId).eq("child_id", childId).order("created_at", { ascending: true }),
         admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path,is_active,sort_order,collection_id")
           .eq("user_id", userId).order("sort_order", { ascending: true }).order("points_required", { ascending: true }),
         admin.from("monthly_reward_awards").select("id,reward_month,completion_rate,completed_count,total_count,reward_name,reward_emoji,reward_description,reward_image_path,awarded_at,collection_id")
@@ -366,7 +389,19 @@ Deno.serve(async (req: Request) => {
       ]);
       let runningPoints = 0;
       const milestoneUnlockDates = new Map<string, string>();
-      for (const row of milestonePointHistory ?? []) {
+      const pointEntries = [
+        ...(milestonePointHistory ?? []).map((row: any) => ({
+          points: row.points,
+          reward_date: row.reward_date,
+          sort_at: row.reward_date + "T23:59:59.999Z",
+        })),
+        ...(bonusPointHistory ?? []).map((row: any) => ({
+          points: row.points,
+          reward_date: String(row.created_at).slice(0, 10),
+          sort_at: row.created_at,
+        })),
+      ].sort((a: any, b: any) => a.sort_at.localeCompare(b.sort_at));
+      for (const row of pointEntries) {
         const before = runningPoints;
         runningPoints += Number(row.points) || 0;
         for (const milestone of milestones ?? []) {
@@ -381,8 +416,9 @@ Deno.serve(async (req: Request) => {
         is_unlocked: Boolean(item.is_active) && Number(item.points_required) <= totalPoints,
         unlocked_at: item.is_active ? milestoneUnlockDates.get(item.id) ?? "" : "",
       }));
-      if (awardsError || historyError || milestonePointError || milestoneError || monthlyAwardsError || monthlySettingError || collectionsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
-      return json({ total_points: totalPoints, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: collectionMilestones, monthly_awards: monthlyAwards ?? [], monthly_active_from: monthlySetting?.active_from ?? "", monthly_collection_id: monthlySetting?.collection_id ?? null, collections: collections ?? [] });
+      if (awardsError || historyError || milestonePointError || bonusPointHistoryError || milestoneError || monthlyAwardsError || monthlySettingError || collectionsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      const recentBonusHistory = (bonusPointHistory ?? []).filter((row: any) => String(row.created_at).slice(0, 10) >= historyStart).reverse();
+      return json({ total_points: totalPoints, event_awards: awards ?? [], points_history: pointsHistory ?? [], bonus_points_history: recentBonusHistory, milestones: collectionMilestones, monthly_awards: monthlyAwards ?? [], monthly_active_from: monthlySetting?.active_from ?? "", monthly_collection_id: monthlySetting?.collection_id ?? null, collections: collections ?? [] });
     }
 
     if (action === "child_today") {
