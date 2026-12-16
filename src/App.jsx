@@ -244,7 +244,8 @@ function ChildApp(){
       <div className="child-section-title"><div><h2>나의 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
       {pointCollections.map(collection=><section className="reward-collection-section reward-themed-collection" key={collection.id}>
-       <div className="reward-collection-heading"><div><h3>누적 포인트 컬렉션 {collection.id}</h3><small>포인트를 모아 10개의 배지를 완성해요.</small></div><strong>{collection.unlockedCount} / 10</strong></div>
+       <div className="reward-collection-heading"><div><h3>누적 포인트 컬렉션 {collection.id}</h3><small>포인트를 모아 10개의 배지를 완성해요.</small></div>{collection.unlockedCount===10?<span className="reward-collection-complete">컬렉션 완성!</span>:<strong>{collection.unlockedCount} / 10</strong>}</div>
+       {collection.unlockedCount===10&&<p className="reward-collection-complete-note">10개의 배지를 모두 모았어요! 완성 기념 특별 배지는 부모님이 직접 선물해 주세요.</p>}
        <div className="reward-collection-grid">{collection.items.map(slot=>{
         if(slot.kind==='upcoming')return <div className="reward-collection-tile reward-collection-locked" key={slot.order}><img src="/reward-locked.svg" alt="준비 중인 보상"/><small>새 보상 준비 중</small></div>;
         const item=slot.item;
