@@ -1090,3 +1090,19 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
 
 .reward-collection-complete{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:#e8f5ed;color:#398a70;font-size:11px;font-weight:800}
 .reward-collection-complete-note{margin:0;padding:10px 12px;border-radius:11px;background:#f0f7f1;color:#4d7956;font-size:11px;line-height:1.5}
+
+
+/* Reward collection management */
+.reward-collection-admin{gap:17px}
+.reward-collection-admin-group{display:grid;gap:8px}
+.reward-collection-admin-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.reward-collection-admin-heading>b{color:#555a78;font-size:13px}
+.reward-collection-admin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 12px;padding:11px 13px;border:1px solid #f0edf5;border-radius:12px;background:#fff}
+.reward-collection-admin-row>div:first-child{display:grid;gap:3px;min-width:0}
+.reward-collection-admin-row>div:first-child>b{color:#555a78;font-size:12px;overflow-wrap:anywhere}
+.reward-collection-admin-row>div:first-child>small{color:#9695a9;font-size:10px}
+.reward-collection-admin-row>.reward-event-admin-actions{grid-column:1/-1;justify-content:flex-end}
+@media(max-width:560px){
+ .reward-collection-admin-row{gap:7px;padding:10px}
+ .reward-collection-admin-heading{align-items:flex-start;flex-wrap:wrap}
+}
