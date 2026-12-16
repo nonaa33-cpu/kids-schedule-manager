@@ -256,10 +256,10 @@ function ChildApp(){
       <div className="child-section-title"><div><h2>나의 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
       {pointCollections.map(collection=><section className="reward-collection-section reward-themed-collection" key={collection.id}>
-       <div className="reward-collection-heading"><div><h3>누적 포인트 컬렉션 {collection.id}</h3><small>포인트를 모아 10개의 배지를 완성해요.</small></div>{collection.unlockedCount===10?<span className="reward-collection-complete">컬렉션 완성!</span>:<strong>{collection.unlockedCount} / 10</strong>}</div>
+       <div className="reward-collection-heading"><div><h3>{collection.name}</h3><small>포인트를 모아 10개의 배지를 완성해요.</small></div>{collection.unlockedCount===10?<span className="reward-collection-complete">컬렉션 완성!</span>:<strong>{collection.unlockedCount} / 10</strong>}</div>
        {collection.unlockedCount===10&&<p className="reward-collection-complete-note">10개의 배지를 모두 모았어요! 완성 기념 특별 배지는 부모님이 직접 선물해 주세요.</p>}
        <div className="reward-collection-grid">{collection.items.map(slot=>{
-        if(slot.kind==='upcoming')return <div className="reward-collection-tile reward-collection-locked" key={slot.order}><img src="/reward-locked.svg" alt="준비 중인 보상"/><small>새 보상 준비 중</small></div>;
+        if(slot.kind==='upcoming')return <div className="reward-collection-tile reward-collection-locked" key={slot.order}><img src="/reward-locked.svg" alt="미획득 보상"/><small>{slot.order}번째 보상</small></div>;
         const item=slot.item;
         if(!item.is_unlocked)return <div className="reward-collection-tile reward-collection-locked" key={item.id}><img src="/reward-locked.svg" alt="미획득 보상"/><small>{Number(item.points_required).toLocaleString('ko-KR')}점 달성 시 해금</small></div>;
         return <button type="button" className="reward-collection-tile reward-collection-unlocked" key={item.id} onClick={()=>setSelectedBadge({type:'point',name:item.reward_name,image:item.reward_image_path,points:item.points_required})}>
@@ -268,22 +268,23 @@ function ChildApp(){
         </button>;
        })}</div>
       </section>)}
-      <section className="reward-collection-section reward-themed-collection">
-       {monthlyCollections.length===0?<><div className="reward-collection-heading"><div><h3>월간 컬렉션</h3><small>매달 새로운 테마의 배지를 모아요.</small></div></div><p className="empty">아직 월간 컬렉션이 시작되지 않았어요.</p></>:monthlyCollections.map(collection=><div className="reward-year-collection" key={collection.year}>
-        <div className="reward-collection-heading"><div><h3>{collection.year} 월간 컬렉션</h3><small>매달 새로운 보상을 모아보세요.</small></div><strong>{collection.unlockedCount} / {collection.months.length}</strong></div>
-        <div className="reward-collection-grid reward-month-grid">{collection.months.map(entry=>entry.award?<button type="button" className="reward-collection-tile reward-collection-unlocked" key={entry.key} onClick={()=>setSelectedBadge({type:'monthly',name:entry.award.reward_name,description:entry.award.reward_description||'',image:entry.award.reward_image_path})}>
+      {monthlyCollections.map(collection=><section className="reward-collection-section reward-themed-collection" key={collection.id}>
+       <div className="reward-collection-heading"><div><h3>{collection.name}</h3><small>매달 새로운 보상을 모아보세요.</small></div><strong>{collection.unlockedCount}개 획득</strong></div>
+       {collection.years.map(yearGroup=><div className="reward-year-collection" key={yearGroup.year}>
+        <div className="reward-collection-heading"><div><b>{yearGroup.year}년</b></div><strong>{yearGroup.unlockedCount} / {yearGroup.months.length}</strong></div>
+        <div className="reward-collection-grid reward-month-grid">{yearGroup.months.map(entry=>entry.award?<button type="button" className="reward-collection-tile reward-collection-unlocked" key={entry.key} onClick={()=>setSelectedBadge({type:'monthly',name:entry.award.reward_name,description:entry.award.reward_description||'',image:entry.award.reward_image_path})}>
          {entry.award.reward_image_path?<img src={supabase.storage.from('reward-assets').getPublicUrl(entry.award.reward_image_path).data.publicUrl} alt={entry.award.reward_name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
          <small>{entry.month}월 획득</small><b>{entry.award.reward_name}</b>
         </button>:<div className="reward-collection-tile reward-collection-locked" key={entry.key}><img src="/reward-locked.svg" alt="미획득 월간 보상"/><small>{entry.month}월</small></div>)}</div>
        </div>)}
-      </section>
-      <section className="reward-collection-section reward-themed-collection">
-       <div className="reward-collection-heading"><div><h3>특별 이벤트 컬렉션</h3><small>특별한 순간에 받은 보상을 모아요.</small></div><strong>{eventBadges.length}개</strong></div>
-       {eventBadges.length===0?<p className="empty">아직 특별 이벤트 보상이 없어요.</p>:<div className="reward-collection-grid">{eventBadges.map(item=><button type="button" className="reward-collection-tile reward-collection-unlocked" key={item.id} onClick={()=>setSelectedBadge(item)}>
+      </section>)}
+      {eventCollections.map(collection=><section className="reward-collection-section reward-themed-collection" key={collection.id}>
+       <div className="reward-collection-heading"><div><h3>{collection.name}</h3><small>특별한 순간에 받은 보상을 모아요.</small></div><strong>{collection.items.length}개 획득</strong></div>
+       <div className="reward-collection-grid">{collection.items.map(item=><button type="button" className="reward-collection-tile reward-collection-unlocked" key={item.id} onClick={()=>setSelectedBadge(item)}>
         {item.image?<img src={supabase.storage.from('reward-assets').getPublicUrl(item.image).data.publicUrl} alt={item.name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
         <b>{item.name}</b>{item.description&&<small>{item.description}</small>}
-       </button>)}</div>}
-      </section>
+       </button>)}</div>
+      </section>)}
       <div className="reward-collection-section"><h3>포인트 적립 내역 <span>최근 3개월</span></h3>
         {rewardInfo.points_history.length===0?<p className="empty">아직 포인트 적립 내역이 없어요.</p>:<div className="reward-history-list">{rewardInfo.points_history.map(row=><div className="reward-history-row" key={row.id}><div><b>{row.reward_date}</b><small>완료 {row.completed_count}/{row.total_count} · 이행률 {Number(row.completion_rate).toFixed(0)}%</small></div><strong>+{row.points} P</strong></div>)}</div>}
       </div>
