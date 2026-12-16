@@ -171,7 +171,7 @@ function ChildApp(){
   const awardMonths=[...awardMap.keys()].sort();
   const configuredStart=rewardInfo.monthly_active_from?String(rewardInfo.monthly_active_from).slice(0,7):'';
   const startMonth=[configuredStart,awardMonths[0]||''].filter(Boolean).sort()[0];
-  const endMonth=date.slice(0,7);
+  const endMonth=date.slice(0,4)+'-12';
   if(!startMonth||startMonth>endMonth)return [];
   const years=new Map();
   let [year,month]=startMonth.split('-').map(Number);
