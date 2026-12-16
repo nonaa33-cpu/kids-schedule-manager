@@ -346,7 +346,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const historyStart = subtractMonths(seoulDate(), 3);
-      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestonePointHistory, error: milestonePointError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }] = await Promise.all([
+      const [{ data: wallet }, { data: awards, error: awardsError }, { data: pointsHistory, error: historyError }, { data: milestonePointHistory, error: milestonePointError }, { data: milestones, error: milestoneError }, { data: monthlyAwards, error: monthlyAwardsError }, { data: monthlySetting, error: monthlySettingError }] = await Promise.all([
         admin.from("reward_wallets").select("total_points").eq("user_id", userId).eq("child_id", childId).maybeSingle(),
         admin.from("reward_event_awards").select("id,awarded_at,reward_name,reward_emoji,reward_image_path,reward_description,event:reward_events(title)")
           .eq("user_id", userId).eq("child_id", childId).order("awarded_at", { ascending: false }),
@@ -355,10 +355,11 @@ Deno.serve(async (req: Request) => {
           .order("reward_date", { ascending: false }),
         admin.from("daily_reward_awards").select("reward_date,points")
           .eq("user_id", userId).eq("child_id", childId).order("reward_date", { ascending: true }),
-        admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path")
-          .eq("user_id", userId).eq("is_active", true).order("points_required"),
+        admin.from("reward_milestones").select("id,points_required,reward_name,reward_emoji,reward_image_path,is_active,sort_order")
+          .eq("user_id", userId).order("sort_order", { ascending: true }).order("points_required", { ascending: true }),
         admin.from("monthly_reward_awards").select("id,reward_month,completion_rate,completed_count,total_count,reward_name,reward_emoji,reward_description,reward_image_path,awarded_at")
           .eq("user_id", userId).eq("child_id", childId).order("reward_month", { ascending: false }),
+        admin.from("monthly_reward_settings").select("active_from").eq("user_id", userId).maybeSingle(),
       ]);
       let runningPoints = 0;
       const milestoneUnlockDates = new Map<string, string>();
@@ -366,16 +367,19 @@ Deno.serve(async (req: Request) => {
         const before = runningPoints;
         runningPoints += Number(row.points) || 0;
         for (const milestone of milestones ?? []) {
-          if (!milestoneUnlockDates.has(milestone.id) && before < Number(milestone.points_required) && runningPoints >= Number(milestone.points_required)) {
+          if (milestone.is_active && !milestoneUnlockDates.has(milestone.id) && before < Number(milestone.points_required) && runningPoints >= Number(milestone.points_required)) {
             milestoneUnlockDates.set(milestone.id, row.reward_date);
           }
         }
       }
-      const earnedMilestones = (milestones ?? [])
-        .filter((item: any) => item.points_required <= (wallet?.total_points ?? 0))
-        .map((item: any) => ({ ...item, unlocked_at: milestoneUnlockDates.get(item.id) ?? "" }));
-      if (awardsError || historyError || milestonePointError || milestoneError || monthlyAwardsError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
-      return json({ total_points: wallet?.total_points ?? 0, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: earnedMilestones, monthly_awards: monthlyAwards ?? [] });
+      const totalPoints = Number(wallet?.total_points ?? 0);
+      const collectionMilestones = (milestones ?? []).map((item: any) => ({
+        ...item,
+        is_unlocked: Boolean(item.is_active) && Number(item.points_required) <= totalPoints,
+        unlocked_at: item.is_active ? milestoneUnlockDates.get(item.id) ?? "" : "",
+      }));
+      if (awardsError || historyError || milestonePointError || milestoneError || monthlyAwardsError || monthlySettingError) return json({ error: "보상 정보를 불러오지 못했습니다." }, 400);
+      return json({ total_points: totalPoints, event_awards: awards ?? [], points_history: pointsHistory ?? [], milestones: collectionMilestones, monthly_awards: monthlyAwards ?? [], monthly_active_from: monthlySetting?.active_from ?? "" });
     }
 
     if (action === "child_today") {
