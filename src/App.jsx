@@ -129,7 +129,7 @@ function ChildApp(){
     call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd}),
     call('child_rewards',{child_id:id})
    ]);
-   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[],points_history:r.points_history||[],milestones:r.milestones||[],monthly_awards:r.monthly_awards||[]});}
+   if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[],points_history:r.points_history||[],milestones:r.milestones||[],monthly_awards:r.monthly_awards||[],monthly_active_from:r.monthly_active_from||''});}
   }catch(e){if(requestRef.current===requestId)setError(e.message);}
   finally{if(requestRef.current===requestId)setLoading(false)}
  }
@@ -150,12 +150,40 @@ function ChildApp(){
  const completedItems=items.filter(item=>item.status==='completed'&&item.scheduled_date===date);
  const visibleItemsCount=activeItems.length+completedItems.length;
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
- const earnedBadges=useMemo(()=>{
-  const pointBadges=rewardInfo.milestones.map(item=>({id:'point-'+item.id,type:'point',name:item.reward_name,description:'',image:item.reward_image_path,acquiredAt:item.unlocked_at||'',points:item.points_required}));
-  const monthlyBadges=rewardInfo.monthly_awards.map(item=>({id:'monthly-'+item.id,type:'monthly',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||item.reward_month||''}));
-  const eventBadges=rewardInfo.event_awards.map(item=>({id:'event-'+item.id,type:'event',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||''}));
-  return [...pointBadges,...monthlyBadges,...eventBadges].sort((a,b)=>b.acquiredAt.localeCompare(a.acquiredAt)||(b.points||0)-(a.points||0));
- },[rewardInfo]);
+ const pointCollections=useMemo(()=>{
+  const all=[...(rewardInfo.milestones||[])].sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0)||Number(a.points_required)-Number(b.points_required));
+  const maxOrder=all.reduce((max,item)=>Math.max(max,Number(item.sort_order)||0),0);
+  const collectionCount=Math.max(1,Math.ceil(maxOrder/10));
+  return Array.from({length:collectionCount},(_,groupIndex)=>{
+   const items=Array.from({length:10},(_,slotIndex)=>{
+    const order=groupIndex*10+slotIndex+1;
+    const item=all.find(row=>Number(row.sort_order)===order);
+    if(item&&!item.is_active)return {kind:'hidden',order};
+    if(item)return {kind:'milestone',order,item};
+    return {kind:'upcoming',order};
+   }).filter(slot=>slot.kind!=='hidden');
+   return {id:groupIndex+1,items,unlockedCount:items.filter(slot=>slot.item?.is_unlocked).length};
+  });
+ },[rewardInfo.milestones]);
+ const monthlyCollections=useMemo(()=>{
+  const awards=rewardInfo.monthly_awards||[];
+  const awardMap=new Map(awards.map(item=>[String(item.reward_month).slice(0,7),item]));
+  const awardMonths=[...awardMap.keys()].sort();
+  const configuredStart=rewardInfo.monthly_active_from?String(rewardInfo.monthly_active_from).slice(0,7):'';
+  const startMonth=[configuredStart,awardMonths[0]||''].filter(Boolean).sort()[0];
+  const endMonth=date.slice(0,7);
+  if(!startMonth||startMonth>endMonth)return [];
+  const years=new Map();
+  let [year,month]=startMonth.split('-').map(Number);
+  while(`${year}-${pad(month)}`<=endMonth){
+   const key=`${year}-${pad(month)}`;
+   if(!years.has(year))years.set(year,[]);
+   years.get(year).push({key,month,award:awardMap.get(key)||null});
+   month+=1;if(month>12){month=1;year+=1;}
+  }
+  return [...years.entries()].map(([year,months])=>({year,months,unlockedCount:months.filter(item=>item.award).length}));
+ },[rewardInfo.monthly_awards,rewardInfo.monthly_active_from,date]);
+ const eventBadges=useMemo(()=> (rewardInfo.event_awards||[]).map(item=>({id:'event-'+item.id,type:'event',name:item.reward_name,description:item.reward_description||'',image:item.reward_image_path,acquiredAt:item.awarded_at||''})),[rewardInfo.event_awards]);
  return <main className="child-page">
   <header className="child-brand"><div className="child-brand-title"><p className="child-brand-subtitle">조금씩, 꾸준히</p><h1>내가 만드는 하루 <span aria-hidden="true">✨</span></h1></div></header>
   {!children.length?<section className="child-card"><p>아이 정보를 불러오지 못했습니다.</p></section>:<>
@@ -215,12 +243,34 @@ function ChildApp(){
     {tab==='notes'&&<section className="child-card"><div className="child-section-title"><h2>배움노트</h2><button type="button" className="primary note-add-button" onClick={()=>openNoteEditor()}>+ 배움노트 작성</button></div><div className="child-notes-list">{notes.length===0?<p className="empty">이번 주에 작성한 배움노트가 아직 없어요.</p>:notes.map(n=><article className="child-note" key={n.id}><div className="child-note-meta"><span>{n.record_date}</span><span>{new Date(n.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><b>{n.title||'배움노트'}</b><p>{n.content}</p><div className="child-note-actions"><span className="child-note-subject-tag">{n.subject}</span><button type="button" className="text-button" onClick={()=>openNoteEditor(n)}>수정</button><button type="button" className="text-button danger-text" onClick={()=>deleteNote(n)}>삭제</button></div></article>)}</div></section>}{tab==='collection'&&<section className="child-card child-rewards-card">
       <div className="child-section-title"><div><h2>나의 컬렉션</h2><small>차곡차곡 모은 포인트와 특별한 보상을 확인해요.</small></div></div>
       <div className="child-points-hero"><span>누적 포인트</span><strong>{rewardInfo.total_points.toLocaleString('ko-KR')}<small> P</small></strong><p>포인트는 사용하지 않고 계속 모을 수 있어요.</p></div>
-      <div className="reward-collection-section"><h3>획득한 배지 <span>{earnedBadges.length}개</span></h3>
-       {earnedBadges.length===0?<p className="empty reward-event-empty">아직 획득한 배지가 없어요.</p>:<div className="reward-earned-badge-grid">{earnedBadges.map(item=><button type="button" className="reward-earned-badge" key={item.id} onClick={()=>setSelectedBadge(item)}>
-        {item.image?<img className="reward-collection-image" src={supabase.storage.from('reward-assets').getPublicUrl(item.image).data.publicUrl} alt={item.name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
-        {item.type==='point'?<><small className="reward-milestone-achieved">{item.points.toLocaleString('ko-KR')}점 달성</small><b>{item.name}</b></>:<><b>{item.name}</b>{item.description&&<small>{item.description}</small>}</>}
+      {pointCollections.map(collection=><section className="reward-collection-section reward-themed-collection" key={collection.id}>
+       <div className="reward-collection-heading"><div><h3>누적 포인트 컬렉션 {collection.id}</h3><small>포인트를 모아 10개의 배지를 완성해요.</small></div><strong>{collection.unlockedCount} / 10</strong></div>
+       <div className="reward-collection-grid">{collection.items.map(slot=>{
+        if(slot.kind==='upcoming')return <div className="reward-collection-tile reward-collection-locked" key={slot.order}><img src="/reward-locked.svg" alt="준비 중인 보상"/><small>새 보상 준비 중</small></div>;
+        const item=slot.item;
+        if(!item.is_unlocked)return <div className="reward-collection-tile reward-collection-locked" key={item.id}><img src="/reward-locked.svg" alt="미획득 보상"/><small>{Number(item.points_required).toLocaleString('ko-KR')}점 달성 시 해금</small></div>;
+        return <button type="button" className="reward-collection-tile reward-collection-unlocked" key={item.id} onClick={()=>setSelectedBadge({type:'point',name:item.reward_name,image:item.reward_image_path,points:item.points_required})}>
+         {item.reward_image_path?<img src={supabase.storage.from('reward-assets').getPublicUrl(item.reward_image_path).data.publicUrl} alt={item.reward_name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
+         <small>{Number(item.points_required).toLocaleString('ko-KR')}점 달성</small><b>{item.reward_name}</b>
+        </button>;
+       })}</div>
+      </section>)}
+      <section className="reward-collection-section reward-themed-collection">
+       {monthlyCollections.length===0?<><div className="reward-collection-heading"><div><h3>월간 컬렉션</h3><small>매달 새로운 테마의 배지를 모아요.</small></div></div><p className="empty">아직 월간 컬렉션이 시작되지 않았어요.</p></>:monthlyCollections.map(collection=><div className="reward-year-collection" key={collection.year}>
+        <div className="reward-collection-heading"><div><h3>{collection.year} 월간 컬렉션</h3><small>매달 새로운 보상을 모아보세요.</small></div><strong>{collection.unlockedCount} / {collection.months.length}</strong></div>
+        <div className="reward-collection-grid reward-month-grid">{collection.months.map(entry=>entry.award?<button type="button" className="reward-collection-tile reward-collection-unlocked" key={entry.key} onClick={()=>setSelectedBadge({type:'monthly',name:entry.award.reward_name,description:entry.award.reward_description||'',image:entry.award.reward_image_path})}>
+         {entry.award.reward_image_path?<img src={supabase.storage.from('reward-assets').getPublicUrl(entry.award.reward_image_path).data.publicUrl} alt={entry.award.reward_name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
+         <small>{entry.month}월 획득</small><b>{entry.award.reward_name}</b>
+        </button>:<div className="reward-collection-tile reward-collection-locked" key={entry.key}><img src="/reward-locked.svg" alt="미획득 월간 보상"/><small>{entry.month}월</small></div>)}</div>
+       </div>)}
+      </section>
+      <section className="reward-collection-section reward-themed-collection">
+       <div className="reward-collection-heading"><div><h3>특별 이벤트 컬렉션</h3><small>특별한 순간에 받은 보상을 모아요.</small></div><strong>{eventBadges.length}개</strong></div>
+       {eventBadges.length===0?<p className="empty">아직 특별 이벤트 보상이 없어요.</p>:<div className="reward-collection-grid">{eventBadges.map(item=><button type="button" className="reward-collection-tile reward-collection-unlocked" key={item.id} onClick={()=>setSelectedBadge(item)}>
+        {item.image?<img src={supabase.storage.from('reward-assets').getPublicUrl(item.image).data.publicUrl} alt={item.name}/>:<span className="reward-image-placeholder">이미지 미등록</span>}
+        <b>{item.name}</b>{item.description&&<small>{item.description}</small>}
        </button>)}</div>}
-      </div>
+      </section>
       <div className="reward-collection-section"><h3>포인트 적립 내역 <span>최근 3개월</span></h3>
         {rewardInfo.points_history.length===0?<p className="empty">아직 포인트 적립 내역이 없어요.</p>:<div className="reward-history-list">{rewardInfo.points_history.map(row=><div className="reward-history-row" key={row.id}><div><b>{row.reward_date}</b><small>완료 {row.completed_count}/{row.total_count} · 이행률 {Number(row.completion_rate).toFixed(0)}%</small></div><strong>+{row.points} P</strong></div>)}</div>}
       </div>
