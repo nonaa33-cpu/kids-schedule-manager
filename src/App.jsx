@@ -467,7 +467,11 @@ function RewardsAdmin({children,userId}){
     setSaving(true);setError('');setNotice('');let uploadedPath=null;
     try{
       uploadedPath=await uploadRewardImage();
-      const payload={user_id:userId,points_required:Number(milestoneForm.points_required),reward_name:milestoneForm.reward_name.trim(),reward_emoji:'',reward_image_path:uploadedPath||(removeRewardImage?null:editingMilestone?.reward_image_path)||null};
+      const nextOrder=editingMilestone?Number(editingMilestone.sort_order):Math.max(0,...milestones.map(item=>Number(item.sort_order)||0))+1;
+      const collectionOrder=Math.ceil(nextOrder/10);
+      const pointCollection=editingMilestone?collections.find(item=>item.id===editingMilestone.collection_id):collections.find(item=>item.collection_type==='point'&&Number(item.sort_order)===collectionOrder);
+      if(!pointCollection)throw new Error('다음 누적 포인트 컬렉션을 먼저 생성해 주세요.');
+      const payload={user_id:userId,points_required:Number(milestoneForm.points_required),reward_name:milestoneForm.reward_name.trim(),reward_emoji:'',reward_image_path:uploadedPath||(removeRewardImage?null:editingMilestone?.reward_image_path)||null,sort_order:nextOrder,collection_id:pointCollection.id};
       const result=editingMilestone
         ? await supabase.from('reward_milestones').update(payload).eq('id',editingMilestone.id).eq('user_id',userId)
         : await supabase.from('reward_milestones').insert(payload);
