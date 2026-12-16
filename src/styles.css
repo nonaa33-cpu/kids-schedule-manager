@@ -1239,3 +1239,7 @@ button.reward-collection-tile:focus-visible{outline:2px solid #9b8ad8;outline-of
  .reward-collection-item-actions{justify-content:flex-end;gap:7px}
  .reward-collection-badges-modal{max-height:90vh;overflow:auto}
 }
+
+
+/* Child collection panels use a solid white background. */
+.child-page .reward-themed-collection{background:#fff;}
