@@ -981,9 +981,12 @@ body:has(.page),body:has(.auth){
 .reward-event-admin-art b,.reward-event-admin-art small{overflow-wrap:anywhere}
 
 
-/* Child task cards: keep action buttons aligned across equal-height grid cards. */
-.child-page .child-task{display:flex;flex-direction:column;align-items:stretch;}
-.child-page .child-task-actions{margin-top:auto;padding-top:18px;}
+/* Child cards keep their own content height instead of stretching to match grid neighbors. */
+.child-page .child-card:has(>.child-task){align-items:start;}
+.child-page .child-task{display:block;align-self:start;}
+.child-page .child-task-actions{margin-top:18px;padding-top:0;}
+.child-page .child-week-days{align-items:start;grid-auto-rows:min-content;}
+.child-page .child-week-day{align-self:start;min-width:0;}
 .child-page .child-week-day-past{padding:0;overflow:hidden;}
 .child-page .child-week-day-past>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;}
 .child-page .child-week-day-past>summary::-webkit-details-marker{display:none;}
