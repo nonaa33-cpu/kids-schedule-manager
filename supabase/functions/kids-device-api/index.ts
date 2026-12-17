@@ -164,18 +164,14 @@ async function settleDailyReward(
 }
 
 async function settlePastDays(admin: any, userId: string, childId: string, today: string) {
-  const [{ data, error }, { data: awarded, error: awardLookupError }] = await Promise.all([
-    admin.from("schedule_occurrences").select("scheduled_date")
-      .eq("user_id", userId).eq("child_id", childId).lt("scheduled_date", today)
-      .neq("status", "cancelled").order("scheduled_date"),
-    admin.from("daily_reward_awards").select("reward_date")
-      .eq("user_id", userId).eq("child_id", childId),
-  ]);
-  if (error || awardLookupError || !data?.length) return;
-  const completedDates = new Set((awarded ?? []).map((row: any) => row.reward_date));
+  const { data, error } = await admin.from("schedule_occurrences").select("scheduled_date")
+    .eq("user_id", userId).eq("child_id", childId).lt("scheduled_date", today)
+    .neq("status", "cancelled").order("scheduled_date");
+  if (error || !data?.length) return;
   const dates = [...new Set(data.map((row: any) => row.scheduled_date))] as string[];
+  // Recalculate past dates on every visit so late completions can adjust an earlier award.
   for (const date of dates) {
-    if (!completedDates.has(date)) await settleDailyReward(admin, userId, childId, date, true);
+    await settleDailyReward(admin, userId, childId, date, true);
   }
 }
 
@@ -390,7 +386,8 @@ Deno.serve(async (req: Request) => {
       const { data: occurrence } = await admin.from("schedule_occurrences").select("scheduled_date")
         .eq("id", occurrenceId).eq("user_id", userId).eq("child_id", childId).maybeSingle();
       if (occurrence?.scheduled_date) {
-        await settleDailyReward(admin, userId, childId, occurrence.scheduled_date, false);
+        const isPastDate = occurrence.scheduled_date < seoulDate();
+        await settleDailyReward(admin, userId, childId, occurrence.scheduled_date, isPastDate);
       }
       await evaluateRewardEvents(admin, userId, childId);
       return json({ occurrence: data });
