@@ -311,6 +311,7 @@ function RewardsAdmin({children,userId}){
     setError('');setNotice('');setCollectionModal(true);
   }
   function openEditCollection(collection){
+    setSelectedCollection(null);
     setEditingCollection(collection);setCollectionForm({collection_type:collection.collection_type,name:collection.name});
     setError('');setNotice('');setCollectionModal(true);
   }
