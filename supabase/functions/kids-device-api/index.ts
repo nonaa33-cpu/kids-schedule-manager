@@ -465,16 +465,19 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "child_notes") {
-      const weekStart = String(body.week_start ?? body.date ?? new Date().toISOString().slice(0, 10));
-      const weekEnd = String(body.week_end ?? weekStart);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || !/^\d{4}-\d{2}-\d{2}$/.test(weekEnd) || weekEnd < weekStart) {
+      const weekStart = body.week_start == null && body.date == null ? null : String(body.week_start ?? body.date);
+      const weekEnd = body.week_end == null ? weekStart : String(body.week_end);
+      if ((weekStart !== null && !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) ||
+          (weekEnd !== null && !/^\d{4}-\d{2}-\d{2}$/.test(weekEnd)) ||
+          (weekStart !== null && weekEnd !== null && weekEnd < weekStart)) {
         return json({ error: "배움 노트 날짜 범위가 올바르지 않습니다." }, 400);
       }
-      const { data, error } = await admin.from("learning_notes")
+      let query = admin.from("learning_notes")
         .select("id,record_date,subject,title,content,created_at")
-        .eq("user_id", userId).eq("child_id", childId)
-        .gte("record_date", weekStart).lte("record_date", weekEnd)
-        .order("created_at", { ascending: false });
+        .eq("user_id", userId).eq("child_id", childId);
+      if (weekStart !== null) query = query.gte("record_date", weekStart);
+      if (weekEnd !== null) query = query.lte("record_date", weekEnd);
+      const { data, error } = await query.order("created_at", { ascending: false });
       if (error) return json({ error: "배움 노트를 불러오지 못했습니다." }, 400);
       return json({ notes: data ?? [] });
     }
