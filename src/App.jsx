@@ -126,7 +126,7 @@ function ChildApp(){
    const [a,w,n,r]=await Promise.all([
     call('child_today',{child_id:id,date}),
     call('child_week',{child_id:id,week_start:weekStart,week_end:weekEnd}),
-    call('child_notes',{child_id:id,week_start:weekStart,week_end:weekEnd}),
+    call('child_notes',{child_id:id}),
     call('child_rewards',{child_id:id})
    ]);
    if(requestRef.current===requestId){setItems(a.occurrences||[]);setWeekItems(w.occurrences||[]);setNotes(n.notes||[]);setRewardInfo({total_points:r.total_points||0,event_awards:r.event_awards||[],points_history:r.points_history||[],bonus_points_history:r.bonus_points_history||[],milestones:r.milestones||[],monthly_awards:r.monthly_awards||[],monthly_active_from:r.monthly_active_from||'',monthly_collection_id:r.monthly_collection_id||null,collections:r.collections||[]});}
